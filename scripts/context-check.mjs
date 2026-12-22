@@ -43,7 +43,7 @@ try{
       unexpected.push(route.request().url());return route.abort();
     });
     await context.addInitScript(({origin,mode})=>{
-      const state={xRoleCache:[]},listeners=new Set();
+      const state={xRoleCache:[],xRoleSettings:{consentGranted:true,enabled:true,showRole:true}},listeners=new Set();
       const clone=value=>value===undefined?undefined:structuredClone(value);
       const probe=window.__contextProbe={failed:false,calls:0,enabled:[],state};
       window.addEventListener('x-role:enabled',event=>probe.enabled.push(JSON.parse(event.detail).enabled));

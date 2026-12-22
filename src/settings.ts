@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS, readSettings, saveSetting, getStorage, type Settings } from './shared/settings';
+import { DEFAULT_SETTINGS, readSettings, saveSetting, grantConsent, getStorage, type Settings } from './shared/settings';
 import { BioCache } from './core';
 import { ExtensionContext } from './shared/context';
 import { cacheClearTime, observationsAfterClear } from './shared/cache-fence';
@@ -10,8 +10,13 @@ let settingsRevision = 0;
 let cacheCountRevision = 0;
 let pendingSaves = 0;
 const controls = document.querySelectorAll<HTMLInputElement>('input');
+const consentButton = document.querySelector<HTMLButtonElement>('#grant-consent')!;
+const consentPanel = document.querySelector<HTMLElement>('#first-run')!;
+const form = document.querySelector<HTMLFormElement>('#settings-form')!;
+const cacheTotal = document.querySelector<HTMLElement>('#cache-total')!;
 const context = new ExtensionContext(() => {
   controls.forEach(control => { control.disabled = true; });
+  consentButton.disabled = true;
   document.querySelector<HTMLButtonElement>('#clear-cache')!.disabled = true;
   status.textContent = 'Extension reloaded. Reopen settings to continue.';
 });
@@ -42,6 +47,7 @@ function populate() {
 
 async function cacheCount() {
   const revision = ++cacheCountRevision;
+  if (!settings.consentGranted) return;
   const storage = context.run(getStorage);
   const data = storage ? await context.runAsync(() => storage.get(['xRoleCache', 'xRoleCacheClearedAt'])) : undefined;
   if (!context.active || revision !== cacheCountRevision) return;
@@ -56,15 +62,42 @@ async function refreshSettings() {
   if (!context.active || revision !== settingsRevision) return;
   settings = loaded;
   populate();
-  controls.forEach(control => { control.disabled = false; });
+  consentPanel.hidden = settings.consentGranted;
+  form.hidden = !settings.consentGranted;
+  cacheTotal.hidden = !settings.consentGranted;
+  consentButton.disabled = settings.consentGranted;
+  controls.forEach(control => { control.disabled = !settings.consentGranted; });
+  void cacheCount().catch(() => {});
 }
 
 function reportReadError(error: unknown) {
+  consentButton.disabled = true;
   controls.forEach(control => { control.disabled = true; });
   status.textContent = `Could not read local settings: ${(error as Error).message}`;
 }
 
-document.querySelector('#settings-form')!.addEventListener('change', event => {
+consentButton.addEventListener('click', async () => {
+  if (!context.active || consentButton.disabled || settings.consentGranted) return;
+  consentButton.disabled = true;
+  const moveFocus = document.activeElement === consentButton;
+  status.textContent = 'Enabling Role-X…';
+  pendingSaves++;
+  try {
+    await grantConsent(context);
+    if (!context.active) return;
+    await refreshSettings();
+    if (!context.active || !settings.consentGranted) return;
+    if (moveFocus) document.querySelector<HTMLInputElement>('[name="enabled"]')!.focus();
+    status.textContent = 'Role-X enabled. Refresh X to see badges on already-loaded posts.';
+  } catch (error) {
+    if (context.active) {
+      status.textContent = `Could not enable Role-X: ${(error as Error).message}`;
+      consentButton.disabled = false;
+    }
+  } finally { pendingSaves--; }
+});
+
+form.addEventListener('change', event => {
   if (!context.active || Array.from(controls).some(control => control.disabled)) return;
   const target = event.target as HTMLInputElement | null;
   if (!target || (target.name !== 'enabled' && target.name !== 'showRole')) return;
@@ -113,7 +146,6 @@ applyTheme();
 
 try {
   await refreshSettings();
-  await cacheCount();
   if (context.active && !context.run(getStorage)) status.textContent = 'Preview · settings save when opened as an extension';
 } catch (error) {
   status.textContent = `Could not read local settings: ${(error as Error).message}`;

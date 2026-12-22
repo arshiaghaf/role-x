@@ -1,20 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { DEFAULT_SETTINGS, normalizeSettings, getStorage, readSettings, saveSettings, saveSetting } from '../src/shared/settings';
+import { DEFAULT_SETTINGS, normalizeSettings, getStorage, readSettings, saveSettings, saveSetting, grantConsent } from '../src/shared/settings';
 import { ExtensionContext } from '../src/shared/context';
 
-const requestedDefaults = { enabled: true, showRole: true };
+const requestedDefaults = { consentGranted: false, enabled: false, showRole: true };
+const active = { consentGranted: true, enabled: true, showRole: true };
 const oldAppearance = { size: 'large', background: false, showInfoIcon: true, hovercardTrigger: 'click', theme: 'light' };
 
-test('settings retain only valid enabled and role visibility preferences', () => {
+test('settings require explicit consent and retain only valid preferences', () => {
   assert.deepEqual(DEFAULT_SETTINGS, requestedDefaults);
-  for (const input of [undefined, null, false, 'invalid', { enabled: 'false', showRole: 0 }]) {
+  for (const input of [undefined, null, false, 'invalid', { enabled: 'false', showRole: 0 }, { enabled: true }, { consentGranted: 'true', enabled: true }]) {
     assert.deepEqual(normalizeSettings(input), requestedDefaults);
   }
   assert.deepEqual(normalizeSettings({ ...oldAppearance, enabled: false, showRole: false, cloud: true }),
-    { enabled: false, showRole: false });
-  assert.deepEqual(normalizeSettings({ ...oldAppearance, showRole: false }), { enabled: true, showRole: false });
+    { consentGranted: false, enabled: false, showRole: false });
+  assert.deepEqual(normalizeSettings({ ...oldAppearance, showRole: false }), { consentGranted: false, enabled: false, showRole: false });
+  assert.deepEqual(normalizeSettings(active), active);
   assert.equal(getStorage(), undefined);
 });
 
@@ -77,24 +79,24 @@ test('old appearance choices and markers are ignored while pause, role visibilit
     };
     const storage = fakeStorage(initial);
     try {
-      assert.deepEqual(await readSettings(), { enabled: false, showRole: false });
-      assert.deepEqual(await readSettings(), { enabled: false, showRole: false });
+      assert.deepEqual(await readSettings(), { consentGranted: false, enabled: false, showRole: false });
+      assert.deepEqual(await readSettings(), { consentGranted: false, enabled: false, showRole: false });
       assert.deepEqual(storage.requests, ['xRoleSettings', 'xRoleSettings']);
       assert.deepEqual(storage.writes, []);
       assert.deepEqual(storage.values, initial);
-      await saveSettings({ ...oldAppearance, enabled: false, showRole: true });
-      assert.deepEqual(storage.writes, [{ xRoleSettings: { enabled: false, showRole: true } }]);
-      assert.deepEqual(storage.values, { ...initial, xRoleSettings: { enabled: false, showRole: true } });
+      await saveSettings({ ...oldAppearance, ...requestedDefaults });
+      assert.deepEqual(storage.writes, [{ xRoleSettings: requestedDefaults }]);
+      assert.deepEqual(storage.values, { ...initial, xRoleSettings: requestedDefaults });
     } finally { storage.restore(); }
   }
 });
 
 test('a delayed read cannot overwrite a newer saved Pause', async () => {
-  const storage = fakeStorage({ xRoleSettings: requestedDefaults });
+  const storage = fakeStorage({ xRoleSettings: active });
   try {
     const release = storage.deferRead();
     const reading = readSettings();
-    const paused = { enabled: false, showRole: false };
+    const paused = { consentGranted: true, enabled: false, showRole: false };
     await saveSettings(paused);
     release();
     await reading; // A snapshot may be old; content rejects it using its settings revision.
@@ -105,7 +107,7 @@ test('a delayed read cannot overwrite a newer saved Pause', async () => {
 });
 
 test('ordinary settings read and save failures propagate without invalidating the context', async () => {
-  const initial = { xRoleSettings: { enabled: false, showRole: false }, xRoleCache: [] };
+  const initial = { xRoleSettings: { consentGranted: false, enabled: false, showRole: false }, xRoleCache: [] };
   const storage = fakeStorage(initial);
   const context = new ExtensionContext(() => assert.fail('ordinary failure must not invalidate'));
   try {
@@ -124,7 +126,7 @@ test('ordinary settings read and save failures propagate without invalidating th
 
 test('invalidated settings reads and saves shut down once without changing saved data', async () => {
   for (const operation of ['read', 'save'] as const) {
-    const initial = { xRoleSettings: { enabled: false, showRole: false }, xRoleCache: [] };
+    const initial = { xRoleSettings: { consentGranted: false, enabled: false, showRole: false }, xRoleCache: [] };
     const storage = fakeStorage(initial);
     let shutdowns = 0;
     const context = new ExtensionContext(() => shutdowns++);
@@ -149,7 +151,7 @@ test('invalidated settings reads and saves shut down once without changing saved
 
 test('a pending settings snapshot cannot re-enable an invalidated or explicitly stopped session', async () => {
   for (const invalidated of [false, true]) {
-    const storage = fakeStorage({ xRoleSettings: requestedDefaults });
+    const storage = fakeStorage({ xRoleSettings: active });
     let shutdowns = 0;
     const context = new ExtensionContext(() => shutdowns++);
     try {
@@ -185,11 +187,11 @@ test('MV3 distribution grants only local storage and the two intended X surfaces
 });
 
 test('settings controls wait for the initial snapshot before accepting and saving an edit', async () => {
-  const saved = { enabled: false, showRole: false };
+  const saved = { consentGranted: true, enabled: false, showRole: false };
   const storage = fakeStorage({ xRoleSettings: saved });
   const originals = new Map(['document', 'matchMedia'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   const element = () => ({ dataset: {} as Record<string, string>, disabled: false, checked: false, value: '', hidden: false, textContent: '', replaceChildren() {}, addEventListener() {} });
-  const named = Object.fromEntries(Object.keys(requestedDefaults).map(key => [key, { ...element(), name: key }]));
+  const named = Object.fromEntries(['enabled', 'showRole'].map(key => [key, { ...element(), name: key }]));
   const nodes = new Map<string, ReturnType<typeof element>>();
   let change!: (event: { target: typeof named[string] }) => void;
   const form = { elements: { namedItem(name: string) { return named[name]; } }, addEventListener(event: string, callback: typeof change) { if (event === 'change') change = callback; } };
@@ -239,13 +241,28 @@ test('single-field saves preserve default, legacy and concurrently edited prefer
     const storage = fakeStorage(initial);
     try {
       await saveSetting('showRole', false);
-      assert.deepEqual(storage.values.xRoleSettings, {enabled: !('xRoleSettings' in initial), showRole: false});
+      assert.deepEqual(storage.values.xRoleSettings, {...requestedDefaults, showRole: false});
       await Promise.all([saveSetting('enabled', false), saveSetting('showRole', true)]);
-      assert.deepEqual(storage.values.xRoleSettings, {enabled: false, showRole: true});
+      assert.deepEqual(storage.values.xRoleSettings, requestedDefaults);
       storage.failReads(new Error('Failed to read preferences'));
       const writes = storage.writes.length;
       await assert.rejects(saveSetting('enabled', true), /Failed to read/);
       assert.equal(storage.writes.length, writes);
     } finally { storage.restore(); }
   }
+});
+
+
+test('granting consent is explicit and a stale popup cannot undo a newer pause', async () => {
+  const cache = [{ handle: 'example', bio: 'Engineer at OpenAI', observedAt: 123 }];
+  const storage = fakeStorage({ xRoleSettings: { enabled: true, showRole: false }, xRoleCache: cache });
+  try {
+    await saveSetting('enabled', true);
+    assert.deepEqual(storage.values.xRoleSettings, { ...requestedDefaults, showRole: false });
+    await grantConsent();
+    assert.deepEqual(storage.values.xRoleSettings, { ...active, showRole: false });
+    await Promise.all([saveSetting('enabled', false), grantConsent()]);
+    assert.deepEqual(storage.values.xRoleSettings, { ...active, enabled: false, showRole: false });
+    assert.deepEqual(storage.values.xRoleCache, cache);
+  } finally { storage.restore(); }
 });

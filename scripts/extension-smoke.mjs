@@ -49,8 +49,63 @@ try {
   const clearOptions=await context.newPage();clearOptions.on('pageerror',e=>errors.push(e.message));
   const countOptions=await context.newPage();countOptions.on('pageerror',e=>errors.push(e.message));
   const optionsUrl=`chrome-extension://${extensionId}/options.html`;
+  for (const legacy of [false, true]) {
+    const onboarding=await context.newPage();
+    const x=await context.newPage();
+    try {
+      await onboarding.goto(`chrome-extension://${extensionId}/popup.html`);
+      const expected = legacy ? {
+        xRoleSettings:{enabled:true,showRole:false},
+        xRoleCache:[{handle:'legacy',bio:'Engineer at @OpenAI',observedAt:Date.now()-20}],
+        xRoleCompanyAvatars:[{handle:'openai',avatarUrl:observedCompanies[0].avatarUrl,observedAt:Date.now()-20}],
+        xRoleEasterEggIdentity:[{handle:'elonmusk',accountId:'44196397',observedAt:Date.now()-20}]
+      } : {};
+      await onboarding.evaluate(async data=>{
+        await chrome.storage.local.clear();
+        if(Object.keys(data).length) await chrome.storage.local.set(data);
+      },expected);
+      await onboarding.reload();
+      const enable=onboarding.getByRole('button',{name:'Enable Role-X',exact:true});
+      await enable.waitFor();
+      await x.goto('https://x.com/fixture');
+      await x.waitForFunction(()=>document.documentElement.dataset.xRoleState==='paused');
+      await x.evaluate(async url=>{
+        window.__preConsentRelays=0;
+        window.addEventListener('x-role:profiles',()=>window.__preConsentRelays++);
+        await (await fetch(url)).json();
+        await (await fetch('/i/api/graphql/fixture/HomeTimeline')).json();
+      },publicProfileUrl);
+      await x.waitForTimeout(550);
+      assert.equal(await x.evaluate(()=>window.__preConsentRelays),0);
+      assert.equal(await x.locator('.x-role-badge').count(),0);
+      assert.deepEqual(await onboarding.evaluate(()=>chrome.storage.local.get(null)),expected);
+      assert.equal(await onboarding.locator('#cache-total').isVisible(),false);
+      await enable.click();
+      await onboarding.getByRole('status').filter({hasText:'Role-X enabled'}).waitFor();
+      await x.waitForFunction(()=>document.documentElement.dataset.xRoleState==='active');
+      await x.evaluate(async url=>{await (await fetch(url)).json();},publicProfileUrl);
+      await x.locator('.x-role-badge[data-handle="ada_local"]').waitFor();
+      await onboarding.waitForFunction(async()=>{
+        const {xRoleSettings,xRoleCache}=await chrome.storage.local.get(['xRoleSettings','xRoleCache']);
+        return xRoleSettings?.consentGranted===true && xRoleCache?.some(record=>record.handle==='ada_local');
+      });
+      assert.equal((await onboarding.evaluate(()=>chrome.storage.local.get('xRoleSettings'))).xRoleSettings.showRole,!legacy);
+      await onboarding.getByRole('checkbox',{name:'Enable Role-X'}).uncheck();
+      await x.waitForFunction(()=>document.documentElement.dataset.xRoleState==='paused');
+      await onboarding.reload();
+      await onboarding.getByRole('heading',{name:'Role-X is paused'}).waitFor();
+      assert.deepEqual((await onboarding.evaluate(()=>chrome.storage.local.get('xRoleSettings'))).xRoleSettings,{consentGranted:true,enabled:false,showRole:!legacy});
+    } finally {
+      await x.close();
+      await onboarding.close();
+    }
+  }
   try {
     await clearOptions.goto(optionsUrl);
+    await clearOptions.evaluate(async()=>{
+      await chrome.storage.local.clear();
+      await chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:true,showRole:true}});
+    });
     await clearOptions.getByRole('button',{name:'Clear bios'}).click();
     await clearOptions.getByRole('status').filter({hasText:'Saved bios cleared'}).waitFor();
     const {xRoleCacheClearedAt:clearAt}=await clearOptions.evaluate(()=>chrome.storage.local.get('xRoleCacheClearedAt'));
@@ -278,7 +333,7 @@ try {
   await about.locator('summary').click();
   await settings.getByRole('heading',{name:'Role-X',exact:true,level:1}).waitFor();
   const settingsDesignChecks=[];
-  await settings.evaluate(()=>chrome.storage.local.set({xRoleSettings:{enabled:true,showRole:true,size:'large',background:false,showInfoIcon:true,hovercardTrigger:'click',theme:'light'},unrelatedSetting:'preserved'}));
+  await settings.evaluate(()=>chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:true,showRole:true,size:'large',background:false,showInfoIcon:true,hovercardTrigger:'click',theme:'light'},unrelatedSetting:'preserved'}));
   await settings.reload();await settings.locator('[name=enabled]:not(:disabled)').waitFor();
   assert.equal(await settings.locator('select,[name=background],[name=showInfoIcon],#preview-info').count(),0);
   assert.equal(await settings.getByRole('img',{name:'Fictional company logo'}).count(),1);
@@ -294,7 +349,7 @@ try {
     const focus=await settings.evaluate(()=>{const el=document.activeElement;const ring=el instanceof HTMLInputElement?el.nextElementSibling:el;return {visible:el.matches(':focus-visible'),style:getComputedStyle(ring).outlineStyle,width:parseFloat(getComputedStyle(ring).outlineWidth)};});
     assert.equal(focus.visible,true,name);assert.equal(focus.style,'solid',name);assert.ok(focus.width>=2,name);
   }
-  await settings.getByLabel('Enable Role-X').focus();await settings.keyboard.press('Space');
+  await settings.getByRole('checkbox',{name:'Enable Role-X'}).focus();await settings.keyboard.press('Space');
   await settings.getByRole('heading',{name:'Role-X is paused',exact:true}).waitFor();
   await settings.getByRole('status').filter({hasText:'Saved on this device'}).waitFor();
   assert.equal((await settings.evaluate(()=>chrome.storage.local.get('xRoleSettings'))).xRoleSettings.enabled,false);
@@ -330,7 +385,7 @@ try {
   await settings.reload();await settings.locator('[name=enabled]:not(:disabled)').waitFor();
   assert.deepEqual(await settings.evaluate(()=>Object.fromEntries([...document.querySelectorAll('input')].map(el=>[el.name,el.checked]))),{enabled:true,showRole:false});
   const storedSettings=await settings.evaluate(()=>chrome.storage.local.get(['xRoleSettings','unrelatedSetting']));
-  assert.deepEqual(storedSettings,{xRoleSettings:{enabled:true,showRole:false},unrelatedSetting:'preserved'});
+  assert.deepEqual(storedSettings,{xRoleSettings:{consentGranted:true,enabled:true,showRole:false},unrelatedSetting:'preserved'});
   assert.equal(await settings.locator('#preview-role').textContent(),'');assert.equal(await settings.locator('#preview-badge').getAttribute('data-background'),'true');assert.equal(await settings.locator('#preview-badge').getAttribute('data-size'),'small');
   await settings.getByText('About Role-X',{exact:true}).press('Enter');assert.equal(await settings.locator('details').getAttribute('open'),'');
   assert.doesNotMatch(await settings.locator('body').innerText(),/X[- ]Posed|xaitax|Alexander Hagenah/);
@@ -362,13 +417,13 @@ try {
   await settings.getByRole('button',{name:'Clear bios'}).click();await settings.getByRole('status').filter({hasText:'Saved bios cleared'}).waitFor();
   await page.waitForFunction(()=>document.querySelectorAll('.x-role-badge').length===0);
   assert.deepEqual((await settings.evaluate(()=>chrome.storage.local.get('xRoleEasterEggIdentity'))).xRoleEasterEggIdentity,[]);
-  await settings.getByLabel('Enable Role-X').uncheck();await settings.getByRole('status').filter({hasText:'Saved on this device'}).waitFor();
+  await settings.getByRole('checkbox',{name:'Enable Role-X'}).uncheck();await settings.getByRole('status').filter({hasText:'Saved on this device'}).waitFor();
   await page.getByRole('button',{name:'Observe bios'}).click();await page.waitForTimeout(250);assert.equal(await page.locator('.x-role-badge').count(),0);
   // A secondary options tab must never undo Pause with its stale role toggle.
   const otherSettings=await context.newPage();
   try {
     await otherSettings.goto(settings.url());
-    await settings.evaluate(()=>chrome.storage.local.remove('xRoleSettings'));
+    await settings.evaluate(()=>chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:true,showRole:true}}));
     for(const tab of [settings,otherSettings]){
       await tab.waitForFunction(()=>['enabled','showRole'].every(key=>{
         const input=document.querySelector('[name="'+key+'"]');return input && !input.disabled && input.checked;
@@ -391,7 +446,7 @@ try {
   // simulating rejected APIs. An existing tab retains its old isolated world;
   // The command-line-loaded test extension is unloaded by runtime.reload();
   // this checks the real stale-context boundary, not automatic reinjection.
-  await settings.getByLabel('Enable Role-X').check();
+  await settings.getByRole('checkbox',{name:'Enable Role-X'}).check();
   await settings.getByRole('status').filter({hasText:'Saved on this device'}).waitFor();
   await page.reload();await cora.first().waitFor();
   let cacheBeforeReload;

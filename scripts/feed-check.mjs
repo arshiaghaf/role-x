@@ -138,7 +138,7 @@ try {
     unexpected.push(url.href); return route.abort();
   });
   await context.addInitScript(({ origin }) => {
-    const state = { xRoleCache: [], xRoleSettings: { enabled: true, showRole: true } };
+    const state = { xRoleCache: [], xRoleSettings: { consentGranted:true,enabled: true, showRole: true } };
     const listeners = new Set(), clone = value => value === undefined ? undefined : structuredClone(value);
     window.__fixtureStore = state;
     window.chrome = { runtime: { getURL: path => origin + '/dist/' + path }, storage: {

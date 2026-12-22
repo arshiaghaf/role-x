@@ -43,7 +43,7 @@ await context.route('**/*', async route => {
 });
 await context.addInitScript(({origin,observedCompanies}) => {
   window.fixtureCompanies = observedCompanies;
-  const data = {};
+  const data = {xRoleSettings:{consentGranted:true,enabled:true,showRole:true}};
   const listeners = new Set();
   const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
   window.__fixtureStore = data;
@@ -277,10 +277,10 @@ try {
       await cold.evaluate(bio=>{window.fixtureCompanies=[];window.emitProfiles([{handle:'ada_local',bio}]);},bio);
       await eventually(async()=>assert.deepEqual(await own.locator('.x-role-company-text').allTextContents(),['OpenAI','northstarcold']));
       assert.equal(await own.locator('img').count(),0,'Clear must remove the selected company avatar');
-      await cold.evaluate(()=>chrome.storage.local.set({xRoleSettings:{enabled:false}}));
+      await cold.evaluate(()=>chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:false}}));
       await eventually(async()=>assert.equal(await own.count(),0));
       await cold.evaluate(company=>{window.fixtureCompanies=[company];window.emitProfiles([]);},exact);
-      await cold.evaluate(()=>chrome.storage.local.set({xRoleSettings:{enabled:true}}));
+      await cold.evaluate(()=>chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:true}}));
       await cold.evaluate(bio=>{window.fixtureCompanies=[];window.emitProfiles([{handle:'ada_local',bio}]);},bio);
       await eventually(async()=>assert.equal(await own.count(),1));
       assert.equal(await own.locator('img').count(),0,'paused company observations must not repopulate avatars');
@@ -354,7 +354,7 @@ try {
       }
       await eggPage.screenshot({path:evidence+'/technoking-easter-egg-narrow-bottom.png',fullPage:false});
       await eggPage.keyboard.press('Escape');
-      await eggPage.evaluate(()=>chrome.storage.local.set({xRoleSettings:{enabled:true,showRole:false}}));
+      await eggPage.evaluate(()=>chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:true,showRole:false}}));
       await eventually(async()=>assert.equal(await own.locator('.x-role-role').count(),0));
       assert.equal(await own.locator('.x-role-company-overflow').count(),0);
       assert.equal(await own.locator('.x-role-easter-label').count(),0);
@@ -367,7 +367,7 @@ try {
     assert.equal(await badge('ada_local').getAttribute('data-background'),'true');
     assert.equal(await badge('ada_local').getAttribute('data-x-role-version'),version);
     assert.equal(await badge('ada_local').locator('.x-hover-hint,.x-sep').count(),0);
-    assert.equal(await page.evaluate(()=>window.__fixtureStore.xRoleSettings),undefined);
+    assert.deepEqual(await page.evaluate(()=>window.__fixtureStore.xRoleSettings),{consentGranted:true,enabled:true,showRole:true});
     assert.equal(await page.evaluate(()=>window.__fixtureStore.xRoleAppearanceDefaultsVersion),undefined);
   });
   await check('profile, timeline, comment, people and native hover surfaces share compact details globally',async()=>{
@@ -770,7 +770,7 @@ try {
     await page.mouse.move(5,5);await page.locator('#x-role-details').waitFor({state:'hidden'});
   });
   await check('removed appearance preferences cannot disable hover or add an info icon',async()=>{
-    await page.evaluate(()=>chrome.storage.local.set({xRoleSettings:{enabled:true,showRole:true,size:'large',background:false,hovercardTrigger:'click',showInfoIcon:true,theme:'light'}}));
+    await page.evaluate(()=>chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:true,showRole:true,size:'large',background:false,hovercardTrigger:'click',showInfoIcon:true,theme:'light'}}));
     assert.equal(await badge('ada_local').locator('.x-hover-hint').count(),0);
     assert.equal(await badge('ada_local').getAttribute('data-size'),'small');assert.equal(await badge('ada_local').getAttribute('data-background'),'true');
     await badge('ada_local').hover();await page.locator('#x-role-details:visible').waitFor();
@@ -1081,15 +1081,15 @@ try {
   });
   await check('light theme and live display settings preserve native controls',async()=>{
     await page.getByRole('button',{name:'Light / dark'}).click();await eventually(async()=>assert.equal(await page.locator('html').getAttribute('data-x-role-theme'),'light'));
-    await page.evaluate(()=>chrome.storage.local.set({xRoleSettings:{enabled:true,showRole:false,size:'large',background:false,theme:'system'}}));
+    await page.evaluate(()=>chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:true,showRole:false,size:'large',background:false,theme:'system'}}));
     await eventually(async()=>assert.equal(await page.locator('.x-role-role').count(),0));assert.equal(await badge('ben_local').first().getAttribute('data-size'),'small');
     assert.equal(await badge('ben_local').first().getAttribute('data-background'),'true');await page.getByRole('button',{name:'Follow',exact:true}).first().click();
   });
   await page.screenshot({path:evidence+'/desktop-light.png',fullPage:true});
   await check('pause suppresses collection and badges; clear remains clear until new evidence',async()=>{
-    await page.evaluate(()=>chrome.storage.local.set({xRoleSettings:{enabled:false}}));await eventually(async()=>assert.equal(await page.locator('.x-role-badge').count(),0));
+    await page.evaluate(()=>chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:false}}));await eventually(async()=>assert.equal(await page.locator('.x-role-badge').count(),0));
     await relay([{handle:'ada_local',bio:'Engineer @Apple'}]);
-    await page.evaluate(()=>chrome.storage.local.set({xRoleSettings:{enabled:true}}));
+    await page.evaluate(()=>chrome.storage.local.set({xRoleSettings:{consentGranted:true,enabled:true}}));
     await page.evaluate(()=>chrome.storage.local.set({xRoleCache:[],xRoleCacheClearedAt:Date.now()}));
     await eventually(async()=>assert.equal(await page.locator('.x-role-badge').count(),0));
     await page.waitForTimeout(500);assert.equal(await page.locator('.x-role-badge').count(),0);
@@ -1110,7 +1110,7 @@ try {
     await page.emulateMedia({colorScheme:'dark'});await eventually(async()=>assert.equal(await page.locator('html').getAttribute('data-x-role-theme'),'dark'));
     await page.screenshot({path:evidence+'/settings-default-dark.png',fullPage:true});
     await page.getByLabel('Show role beside company').uncheck();
-    await eventually(async()=>assert.deepEqual(await page.evaluate(()=>window.__fixtureStore.xRoleSettings),{enabled:true,showRole:false}));
+    await eventually(async()=>assert.deepEqual(await page.evaluate(()=>window.__fixtureStore.xRoleSettings),{consentGranted:true,enabled:true,showRole:false}));
     await page.emulateMedia({colorScheme:'light'});await eventually(async()=>assert.equal(await page.locator('html').getAttribute('data-x-role-theme'),'light'));
     await page.getByRole('button',{name:'Clear bios'}).click();await page.getByRole('status').filter({hasText:'Saved bios cleared'}).waitFor();
     await page.screenshot({path:evidence+'/settings.png',fullPage:true});
@@ -1131,7 +1131,7 @@ try {
   const mobile = await browser.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true,colorScheme:'dark'});
   await mobile.addInitScript(({origin,observedCompanies})=>{window.fixtureCompanies=observedCompanies;window.chrome={
     runtime:{getURL:path=>`${origin}/dist/${path}`},
-    storage:{local:{async get(){return {xRoleSettings:{enabled:true},xRoleAppearancePresetVersion:1};},async set(){}},onChanged:{addListener(){},removeListener(){}}}
+    storage:{local:{async get(){return {xRoleSettings:{consentGranted:true,enabled:true},xRoleAppearancePresetVersion:1};},async set(){}},onChanged:{addListener(){},removeListener(){}}}
   };},{origin,observedCompanies});
   await mobile.route('**/*',route=>{const url=route.request().url();if(url.startsWith(origin+'/'))return route.continue();if(avatarUrls.has(url))return route.fulfill({status:200,contentType:'image/png',headers:{'access-control-allow-origin':'*'},body:avatarPng});unexpected.push(url);return route.abort();});
   const touch=await mobile.newPage();touch.on('pageerror',error=>errors.push(error.message));touch.on('console',message=>{if(['error','warning'].includes(message.type()))errors.push(message.text());});await touch.goto(origin+'/tests/fixture.html');
