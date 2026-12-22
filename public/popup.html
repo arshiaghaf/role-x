@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Role-X · Settings</title>
+  <link rel="stylesheet" href="settings.css">
+</head>
+<body>
+  <div class="app">
+    <header class="popup-header">
+      <div class="brand">
+        <img class="brand-logo" src="icons/icon128.png" width="36" height="36" alt="">
+        <div class="brand-copy"><h1>Role-X</h1><p class="page-label">Settings</p></div>
+      </div>
+      <span class="local-tag">Stored locally</span>
+    </header>
+    <main>
+      <form id="settings-form">
+        <section class="extension-state" id="extension-state" aria-labelledby="extension-status">
+          <div class="state-copy"><h2 id="extension-status">Loading settings</h2><p>Company and role context on X</p></div>
+          <label class="toggle"><input type="checkbox" name="enabled" aria-label="Enable Role-X"><span class="toggle-track" aria-hidden="true"></span></label>
+        </section>
+        <section class="preview-section" aria-labelledby="preview-title">
+          <h2 class="section-heading" id="preview-title">Badge preview</h2>
+          <div class="preview-post">
+            <span class="avatar" aria-hidden="true">J</span>
+            <div class="preview-author"><strong>Jamie</strong><span class="preview-handle">@jamie</span><span id="preview-badge" class="x-role-badge"><span class="x-badge-details"><span id="preview-company" class="preview-company"><svg class="preview-logo" viewBox="0 0 16 16" role="img" aria-label="Fictional company logo"><rect width="16" height="16" rx="3" fill="#3b3b3b"></rect><path d="M3 4h5v5H3zM9 3h4v4H9z" fill="#f4f4f4"></path><path d="M8 10h5v3H8z" fill="#bcbcbc"></path></svg></span><span id="preview-role">Designer</span></span></span></div>
+          </div>
+          <p class="preview-source">From the bio <q>Designer at Company</q></p>
+          <p class="hint">Hover over a badge on X for details. Click, keyboard, and touch also work.</p>
+        </section>
+        <fieldset class="quick-controls"><legend>Display</legend>
+          <div class="control-list">
+            <label class="control-row"><span>Show role beside company</span><span class="toggle toggle-small"><input type="checkbox" name="showRole"><span class="toggle-track" aria-hidden="true"></span></span></label>
+          </div>
+        </fieldset>
+      </form>
+      <section class="cache-summary" aria-labelledby="cache-title">
+        <div class="cache-overview"><div class="cache-details"><h2 id="cache-title" class="cache-heading">Saved public bios</h2><p class="cache-total"><span id="cache-count" class="cache-number">0</span><span class="cache-unit">of 500</span></p></div><button type="button" class="button button-secondary" id="clear-cache">Clear bios</button></div>
+        <p class="cache-caption">Used for up to 7 days. Clearing also removes saved company image metadata and account context.</p>
+      </section>
+      <p class="hint behavior">Current affiliations only. A company alone shows its avatar or name. Former roles and unclear mentions are skipped.</p>
+      <p id="save-status" role="status" aria-live="polite"></p>
+      <details class="more-controls"><summary>About Role-X<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m9 5 7 7-7 7"></path></svg></summary><div class="more-content"><p>Role-X adds company and role context to X. Bio-based labels are self-described and do not verify employment.</p><p>Role-X works locally with information X has already loaded. No AI, extra profile requests, or shared server.</p><div class="about-links"><a href="PRIVACY.txt" target="_blank" rel="noopener">Privacy policy <span aria-hidden="true">↗</span></a><a href="THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener">Licenses and notices <span aria-hidden="true">↗</span></a></div></div></details>
+    </main>
+    <footer class="popup-footer"><span>Role-X</span><span class="version">0.2.16</span></footer>
+  </div>
+  <script type="module" src="settings.js"></script>
+</body>
+</html>

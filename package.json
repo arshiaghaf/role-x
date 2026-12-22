@@ -1,0 +1,30 @@
+{
+  "name": "role-x",
+  "version": "0.2.16",
+  "private": true,
+  "type": "module",
+  "description": "Current self-described company and role badges for X, derived locally from already-loaded public bios.",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts",
+    "build": "node scripts/build.mjs",
+    "check": "npm run typecheck && npm test && npm run build",
+    "test:browser": "node scripts/browser-check.mjs",
+    "test:extension": "node scripts/extension-smoke.mjs",
+    "test:feed": "node scripts/feed-check.mjs",
+    "package": "npm run check && node scripts/package.mjs",
+    "test:context": "node scripts/context-check.mjs",
+    "icons": "node scripts/icons.mjs"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.10",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1",
+    "tsx": "4.23.16",
+    "typescript": "7.1.2"
+  },
+  "engines": {
+    "node": ">=26.15.1 <27"
+  }
+}

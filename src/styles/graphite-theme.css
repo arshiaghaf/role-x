@@ -1,0 +1,93 @@
+/**
+ * Shared Graphite palette for the popup, settings and on-page extension UI.
+ * Root rules define only Role-X-prefixed custom properties. Components opt
+ * into color-scheme locally so loading this file never restyles X's document.
+ */
+:root {
+    --role-x-color-scheme: dark;
+    --role-x-font-ui: 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    --role-x-bg: #101214;
+    --role-x-surface: #191c20;
+    --role-x-surface-2: #131518;
+    --role-x-border: #30353b;
+    --role-x-text: #f2f4f5;
+    --role-x-text-dim: #a8b0b8;
+    --role-x-accent: #ededed;
+    --role-x-accent-soft: rgba(237, 237, 237, .09);
+    --role-x-accent-line: rgba(237, 237, 237, .4);
+    --role-x-on-accent: #171717;
+    --role-x-alert: #e7b36a;
+    --role-x-alert-soft: rgba(231, 179, 106, .09);
+    --role-x-danger: #f38585;
+    --role-x-danger-soft: rgba(243, 133, 133, .09);
+
+    /* A quiet, separate accent for optional community support. */
+    --role-x-support: #df9ba8;
+    --role-x-support-soft: rgba(223, 155, 168, .07);
+    --role-x-support-line: rgba(223, 155, 168, .32);
+
+    /* Account cards are slightly softer than the full-page controls. */
+    --role-x-card-surface: #1c1f22;
+    --role-x-card-surface-2: #25292d;
+    --role-x-card-border: #353b40;
+    --role-x-card-text: #ecf0f1;
+    --role-x-card-muted: #a5afb6;
+    --role-x-card-accent-soft: #303030;
+    --role-x-card-alert: var(--role-x-alert);
+    --role-x-card-alert-soft: #362c1f;
+
+    /* Inline badges stay lighter than account cards, including on highlighted posts. */
+    --role-x-badge-fill: rgba(165, 175, 182, .07);
+    --role-x-badge-line: rgba(165, 175, 182, .14);
+    --role-x-badge-hover-fill: rgba(165, 175, 182, .12);
+    --role-x-badge-hover-line: rgba(165, 175, 182, .3);
+}
+
+:root[data-x-role-theme="light"] {
+    --role-x-color-scheme: light;
+    --role-x-bg: #fafbfb;
+    --role-x-surface: #ffffff;
+    --role-x-surface-2: #f0f2f2;
+    --role-x-border: #d2d8d8;
+    --role-x-text: #20272a;
+    --role-x-text-dim: #59656b;
+    --role-x-accent: #236c5c;
+    --role-x-accent-soft: rgba(35, 108, 92, .07);
+    --role-x-accent-line: rgba(35, 108, 92, .35);
+    --role-x-on-accent: #ffffff;
+    --role-x-alert: #895314;
+    --role-x-alert-soft: rgba(137, 83, 20, .07);
+    --role-x-danger: #ad3535;
+    --role-x-danger-soft: rgba(173, 53, 53, .07);
+    --role-x-support: #99475c;
+    --role-x-support-soft: rgba(153, 71, 92, .06);
+    --role-x-support-line: rgba(153, 71, 92, .28);
+
+    --role-x-card-surface: var(--role-x-surface);
+    --role-x-card-surface-2: #f1f4f3;
+    --role-x-card-border: #d7dddd;
+    --role-x-card-text: var(--role-x-text);
+    --role-x-card-muted: #5e6a70;
+    --role-x-card-accent-soft: #e6f3ed;
+    --role-x-card-alert: #85500d;
+    --role-x-card-alert-soft: #fff3df;
+
+    --role-x-badge-fill: rgba(32, 39, 42, .035);
+    --role-x-badge-line: rgba(32, 39, 42, .12);
+    --role-x-badge-hover-fill: rgba(32, 39, 42, .07);
+    --role-x-badge-hover-line: rgba(32, 39, 42, .24);
+}
+
+/* Reuse the approved compact-card palette without changing page-level controls. */
+.x-role-badge,
+.x-role-details {
+    --role-x-surface: var(--role-x-card-surface);
+    --role-x-surface-2: var(--role-x-card-surface-2);
+    --role-x-border: var(--role-x-card-border);
+    --role-x-text: var(--role-x-card-text);
+    --role-x-text-dim: var(--role-x-card-muted);
+    --role-x-accent-soft: var(--role-x-card-accent-soft);
+    --role-x-accent-line: var(--role-x-accent);
+    --role-x-alert: var(--role-x-card-alert);
+    --role-x-alert-soft: var(--role-x-card-alert-soft);
+}

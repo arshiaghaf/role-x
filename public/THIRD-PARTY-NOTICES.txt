@@ -1,0 +1,13 @@
+Role-X includes material adapted from X-Posed by Alexander Hagenah (@xaitax).
+Project: https://github.com/xaitax/x-account-location-device
+Source revision: 8cd76d053584e5bd5c5d3b7dea37566b0f99fcb1
+Author: https://primepage.de
+
+The upstream extension/package.json at that revision declares the MIT license
+and credits xaitax. Its README credits Alexander Hagenah. The complete MIT
+permission notice is included in LICENSE, distributed with Role-X.
+
+Adapted portions include the Graphite palette, badge styling, lifecycle
+helper, DOM insertion/identity patterns, and the observation of public page
+responses. Role-X derives company and role context locally. It does not
+include the upstream background service or its private API and cloud lookups.

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+/role-x-*-unpacked.zip
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+/test-results/
+/playwright-report/
+/coverage/
+
+/.role-x-package-*/

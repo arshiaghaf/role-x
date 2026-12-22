@@ -1,0 +1,248 @@
+/* X role additions to the X-Posed graphite badge shell. */
+.x-role-badge { max-inline-size: calc(100% - 10px); }
+/* Scope layout hints to validated native metadata rows; foreign badge controls
+   keep their own classes, state, dimensions and event listeners. */
+:is(.x-role-shared-row, .x-role-shared-meta):has(> .x-role-badge) {
+    display: flex; flex-direction: row; flex-wrap: wrap; align-items: center;
+    inline-size: max-content; max-inline-size: 100%; min-inline-size: 0; row-gap: 4px;
+}
+.x-role-shared-row:has(> .x-role-badge) > .x-role-handle-link,
+.x-role-shared-meta:has(> .x-role-badge) > .x-role-handle-slot {
+    flex: 0 0 auto; min-inline-size: 0; max-inline-size: 100%;
+}
+.x-role-shared-meta:has(> .x-role-badge) .x-role-handle-link { max-inline-size: 100%; }
+/* At widths smaller than one handle, keep every character readable instead of
+   inheriting X's nowrap/ellipsis treatment inside the validated handle link. */
+:is(.x-role-shared-row, .x-role-shared-meta):has(> .x-role-badge) .x-role-handle-link,
+:is(.x-role-shared-row, .x-role-shared-meta):has(> .x-role-badge) .x-role-handle-link :is(div, span) {
+    min-inline-size: 0; max-inline-size: 100%; white-space: normal;
+    overflow-wrap: anywhere; word-break: normal; overflow: visible; text-overflow: clip;
+}
+.x-role-badge .x-badge-details { max-inline-size: 100%; flex-wrap: wrap; row-gap: 4px; }
+.x-role-badge .x-role-affiliation { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; min-width: 0; max-inline-size: 100%; }
+.x-role-badge .x-role-company-text { display: inline-block; max-inline-size: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-weight: 600; line-height: 1.3; }
+.x-role-badge :is(.x-role-company-text, .x-role-role) { min-inline-size: 0; }
+.x-role-company-mark { display: inline-flex; align-items: center; justify-content: center; width: var(--role-x-badge-icon, 24px); height: var(--role-x-badge-icon, 24px); flex: 0 0 auto; font: 700 9px/1 var(--role-x-font-ui); letter-spacing: -.6px; border-radius: 3px; color: inherit; }
+.x-role-company-avatar { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: cover; border-radius: inherit; filter: none; }
+.x-role-badge .x-role-role { max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; line-height: 1.3; font-weight: 500; }
+/* Card geometry, typography and rows adapted from X-Posed content.css (MIT). */
+.x-role-details, .x-role-details * { box-sizing: border-box; }
+
+.x-role-details {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 340px;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 20px);
+    max-height: calc(100dvh - 20px);
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .12s ease;
+
+    border-radius: 12px;
+    font-family: var(--role-x-font-ui);
+    font-size: 13px;
+    line-height: 1.5;
+    text-align: left;
+    color: var(--role-x-text);
+    background: var(--role-x-surface);
+    border: 1px solid var(--role-x-border);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+}
+.x-role-details.x-role-details-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+.x-role-details .x-posed-card-header {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    flex-shrink: 0;
+    column-gap: 10px;
+    row-gap: 4px;
+    align-items: start;
+    padding: 14px 16px 12px;
+}
+.x-role-details .x-posed-card-header[data-has-avatar="true"] { grid-template-columns: 48px minmax(0, 1fr) auto; }
+.x-role-details .x-posed-card-avatar {
+    display: block;
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: var(--role-x-surface-2);
+}
+.x-role-details .x-posed-card-header[data-has-avatar="true"] .x-posed-name-line { grid-column: 2; }
+.x-role-details .x-posed-card-header[data-has-avatar="true"] .x-posed-handle-line,
+.x-role-details .x-posed-card-header[data-has-avatar="true"] .x-posed-tags { grid-column: 2 / -1; }
+.x-role-details .x-posed-card-header[data-has-avatar="true"] .x-posed-handle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.x-role-details .x-posed-card-header[data-has-avatar="true"] .x-posed-header-actions { grid-column: 3; }
+.x-role-details .x-posed-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    grid-column: 2;
+    grid-row: 1;
+    margin: -2px -5px 0 0;
+}
+.x-role-details .x-posed-card-close {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--role-x-text-dim);
+    cursor: pointer;
+}
+.x-role-details .x-posed-card-close:hover:not(:disabled) { color: var(--role-x-text); background: var(--role-x-surface-2); }
+.x-role-details .x-posed-card-close:disabled { color: var(--role-x-text-dim); cursor: default; }
+.x-role-details ::selection { background: var(--role-x-accent); color: var(--role-x-on-accent); }
+.x-role-details .x-posed-card-close svg { width: 16px; height: 16px; }
+.x-role-details .x-posed-card-close:focus-visible,
+.x-role-details .x-posed-link:focus-visible {
+    outline: 2px solid var(--role-x-accent);
+    outline-offset: 2px;
+}
+.x-role-details .x-posed-title {
+    display: contents;
+}
+.x-role-details .x-posed-name-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    grid-column: 1;
+    grid-row: 1;
+}
+.x-role-details .x-posed-name {
+    min-width: 0;
+    font-family: var(--role-x-font-ui);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -.3px;
+    color: var(--role-x-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.x-role-details .x-posed-handle {
+    font-family: var(--role-x-font-ui);
+    font-size: 13px;
+    color: var(--role-x-text-dim);
+    display: block;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    flex: 1;
+}
+.x-role-details .x-posed-handle-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; grid-column: 1 / -1; grid-row: 2; }
+.x-role-details .x-posed-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    grid-column: 1 / -1;
+    grid-row: 3;
+}
+.x-role-details .x-posed-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--role-x-font-ui);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--role-x-text-dim);
+}
+.x-role-details .x-posed-tag svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--role-x-accent); }
+.x-role-details .x-posed-card-body {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 14px 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--role-x-border) transparent;
+}
+.x-role-details .x-posed-card-body > * { flex-shrink: 0; }
+.x-role-details .x-posed-card-body:focus-visible { outline: 2px solid var(--role-x-accent); outline-offset: -3px; border-radius: 6px; }
+.x-role-details .x-posed-card-signals {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 12px;
+    border: 1px solid var(--role-x-border);
+    border-radius: 8px;
+    background: var(--role-x-surface-2);
+    overflow: hidden;
+}
+.x-role-details .x-posed-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 2px;
+}
+.x-role-details .x-posed-row--primary {
+    padding: 8px 10px;
+}
+.x-role-details .x-posed-row--primary + .x-posed-row--primary { border-top: 1px solid var(--role-x-border); }
+.x-role-details .x-posed-row--primary .x-posed-row-right { flex: 1; }
+.x-role-details .x-posed-row-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex-shrink: 0;
+}
+.x-role-details .x-posed-row-label {
+    font-family: var(--role-x-font-ui);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--role-x-text-dim);
+    white-space: nowrap;
+}
+.x-role-details .x-posed-row-right {
+    font-family: var(--role-x-font-ui);
+    font-size: 12px;
+    color: var(--role-x-text);
+    text-align: right;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+.x-role-details .x-posed-row--primary .x-posed-row-label { font-size: 11px; }
+
+.x-role-details { z-index: 2147483646; margin: 0; color-scheme: var(--role-x-color-scheme); }
+.x-role-details[hidden] { display: none !important; }
+.x-role-details-title { margin: 0; line-height: 1.5; }
+.x-role-details .x-role-signal-value { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; vertical-align: middle; max-width: 100%; min-width: 0; }
+.x-role-details .x-role-company-list { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; max-width: 100%; }
+.x-role-details .x-role-company-copy { display: flex; flex-direction: column; align-items: flex-end; min-width: 0; overflow-wrap: anywhere; }
+.x-role-details .x-role-company-name { max-width: 100%; overflow-wrap: anywhere; }
+.x-role-details .x-role-company-handle { color: var(--role-x-text-dim); font-size: 11px; overflow-wrap: anywhere; }
+.x-role-details .x-role-signal-value .x-role-company-mark { width: 18px; height: 18px; font-size: 9px; }
+.x-role-details .x-role-observed { margin: 0 2px 4px; color: var(--role-x-text-dim); font-size: 11px; }
+.x-role-details .x-role-observation-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; margin: 0 2px 4px; color: var(--role-x-text-dim); font-size: 10.5px; }
+.x-role-details .x-role-observation-meta .x-role-observed { margin: 0; font-size: inherit; }
+.x-role-details .x-role-status { font-size: 10px; white-space: nowrap; }
+@media (hover: none) {
+    .x-role-details { inset: auto 10px max(10px,env(safe-area-inset-bottom)) !important; width: auto; max-height: 80dvh; }
+    .x-role-details .x-posed-card-close { width: 36px; height: 36px; }
+}
+@media (max-width: 420px) { .x-role-badge .x-role-role { max-width: 11ch; } }
+@media (prefers-reduced-motion: reduce) { .x-role-details { transition: none; } }

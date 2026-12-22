@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-app-version="synthetic">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Role-X · rebuilt X synthetic fixture</title>
+<link rel="stylesheet" href="/dist/content.css">
+<style>
+body { background:#fff; color:#14171a; font: 15px/1.45 system-ui; margin: 16px }
+main {max-width:650px;margin:auto} article, .people { border:1px solid #ddd; padding:12px; margin:12px 0 }
+.x-middot-group,.people {display:flex;gap:4px;align-items:center} [data-anchor-to-hovered-child] {display:flex;gap:4px}
+a {color:inherit} img {width:32px;height:32px} .sr-only,[aria-hidden][href*="/status/"] {position:absolute;width:1px;height:1px;overflow:hidden}
+</style></head>
+<body><main>
+<h1 class="sr-only">Page title</h1>
+<section id="profile">
+  <div><span><h1 dir="auto">Profile Person</h1></span><span id="profile-handle"><span dir="ltr">@profile_local</span></span></div>
+  <div dir="auto" class="whitespace-pre-wrap">Engineer at @Vercel. This unverified bio structure must not be harvested.</div>
+</section>
+<div id="urt:profile:profile_local"><ul><li>
+  <div id="timeline-row" role="link" tabindex="0" data-href="/author_local/status/100">
+    <a aria-hidden="true" href="/author_local/status/100"></a>
+    <article id="timeline-article" class="group/post">
+      <div data-post-avatar="true"><a href="/author_local"><img alt="@author_local" src="/dist/icons/icon64.png"></a></div>
+      <div id="author" class="x-middot-group"><div data-anchor-to-hovered-child><a id="author-link" href="/author_local"><div dir="auto">Post Author</div></a><span dir="ltr">@author_local</span></div><span>·</span><a href="/author_local/status/100">2h</a></div>
+      <div dir="auto" class="whitespace-pre-wrap">Designer at @Figma. This is post text.</div>
+      <div role="link" tabindex="0" data-href="/quote_local/status/101" data-slot="embedded-tweet-frame">
+        <a aria-hidden="true" href="/quote_local/status/101"></a>
+        <article id="quote-article">
+          <div data-post-avatar="true"><a href="/quote_local"><img alt="@quote_local" src="/dist/icons/icon64.png"></a></div>
+          <div id="quote-author" class="x-middot-group"><div data-anchor-to-hovered-child><a href="/quote_local"><div dir="auto">Quote Author</div></a><span dir="ltr">@quote_local</span></div><span>·</span><a href="/quote_local/status/101">3h</a></div>
+          <div dir="auto" class="whitespace-pre-wrap">Engineer at @Vercel. This is not the owner’s biography.</div>
+        </article>
+      </div>
+    </article>
+  </div>
+</li></ul></div>
+<section id="people">
+  <div id="people-row" role="link" tabindex="0" data-href="/people_local" class="people">
+    <a aria-hidden="true" href="/people_local"></a><a href="/people_local"><div class="x-avatar"><img alt="@people_local" src="/dist/icons/icon64.png"></div></a>
+    <div><div><div><span><a href="/people_local"><div dir="auto">People Person</div></a></span><span><a href="/people_local"><span dir="ltr">@people_local</span></a></span></div><div><button>Follow</button></div></div>
+      <div dir="auto" class="whitespace-pre-wrap">Designer at <a href="/Figma">@Figma</a></div>
+    </div>
+  </div>
+</section>
+<article id="focal" hidden>
+  <a aria-hidden="true" href="/focal_local/status/103"></a>
+  <div id="focal-author" class="x-middot-group"><div data-anchor-to-hovered-child><a href="/focal_local"><div dir="auto">Focal Author</div></a><span dir="ltr">@focal_local</span></div></div>
+  <div dir="auto" class="whitespace-pre-wrap">A standalone post.</div>
+</article>
+<div tabindex="-1" data-navigation-stop hidden id="signed-focal">
+  <article>
+    <div><div id="signed-focal-author"><div data-anchor-to-hovered-child>
+      <div><a href="/focal_local"><img alt="@focal_local" src="/dist/icons/icon64.png"></a></div>
+      <a href="/focal_local"><div dir="auto">Signed-in Focal Author</div></a>
+      <div><a href="/focal_local"><span dir="ltr">@focal_local</span></a></div>
+    </div><div><button>More</button></div></div></div>
+    <div dir="auto" lang="en" class="whitespace-pre-wrap">Post text with <a href="/other_local/status/105">a separate link</a>.</div>
+    <span><a href="/focal_local/status/104">4:47 PM</a></span>
+  </article>
+</div>
+</main>
+<script>history.replaceState({}, '', '/profile_local');
+window.emitModernProfiles = profiles => window.dispatchEvent(new CustomEvent('x-role:profiles', { detail: JSON.stringify({ profiles, companies: [] }) }));
+</script><script src="/dist/content.js"></script></body></html>

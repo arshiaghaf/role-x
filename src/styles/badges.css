@@ -1,0 +1,103 @@
+/* Fixed compact badge appearance; UserCell placement only affects explicitly marked handle rows. */
+.x-role-badge, .x-role-badge * { box-sizing: border-box; }
+.x-role-badge {
+    --role-x-badge-icon: 13px;
+    --role-x-badge-height: 23px;
+    --role-x-badge-gap: 4px;
+    --role-x-badge-padding: 1px;
+    --role-x-badge-details-padding: 3px;
+    --role-x-badge-touch: 0px;
+    --role-x-badge-control: calc(var(--role-x-badge-height) - 2px);
+    margin: 0 4px 0 6px;
+    display: inline-flex;
+    inline-size: max-content;
+    align-items: center;
+    vertical-align: middle;
+    flex: 0 0 auto;
+    gap: 0;
+    font-family: var(--role-x-font-ui);
+    font-size: var(--role-x-badge-icon);
+    font-weight: 600;
+    line-height: 1;
+    color-scheme: var(--role-x-color-scheme);
+    color: var(--role-x-text-dim);
+    background: var(--role-x-badge-fill);
+    padding: 0 var(--role-x-badge-padding);
+    min-height: var(--role-x-badge-height);
+    border-radius: 6px;
+    border: 1px solid var(--role-x-badge-line);
+    cursor: pointer;
+    transition: background-color .12s ease, border-color .12s ease;
+}
+/* Keep native profile links and follow controls intact. These layout rules disappear
+   when our direct-child badge is removed from a validated handle row. */
+[data-testid="UserCell"] .x-user-cell-handle-row:has(> .x-role-badge) {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    flex: 0 1 auto;
+    row-gap: 4px;
+}
+[data-testid="UserCell"] .x-user-cell-handle-row:has(> .x-role-badge) > .x-user-cell-handle-link {
+    flex: 1 1 0;
+    min-inline-size: min(100%, 4ch);
+    max-inline-size: max-content;
+}
+[data-testid="UserCell"] .x-user-cell-handle-row > .x-role-badge {
+    flex: 0 0 auto;
+    margin: 0;
+    margin-inline-start: 6px;
+    margin-inline-end: 4px;
+}
+/* Narrow identity columns wrap badge groups without crowding native controls. */
+[data-testid="UserCell"] .x-user-cell-handle-row > .x-role-badge {
+    max-inline-size: calc(100% - 10px);
+    flex-wrap: wrap;
+    justify-content: center;
+}
+[data-testid="UserCell"] .x-user-cell-handle-row > .x-role-badge > .x-badge-details {
+    max-inline-size: 100%;
+    flex-wrap: wrap;
+}
+[data-testid="UserCell"] .x-user-cell-handle-meta:has(> .x-user-cell-handle-row > .x-role-badge) {
+    flex-wrap: wrap;
+    align-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    row-gap: 4px;
+}
+.x-role-badge:hover, .x-role-badge:focus-within {
+    background: var(--role-x-badge-hover-fill);
+    border-color: var(--role-x-badge-hover-line);
+}
+.x-role-badge .x-badge-details {
+    appearance: none;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: var(--role-x-badge-gap);
+    min-height: max(var(--role-x-badge-control), var(--role-x-badge-touch));
+    margin: 0;
+    padding: 0 var(--role-x-badge-details-padding);
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+}
+.x-role-badge .x-badge-details:hover:not(:disabled) { color: var(--role-x-text); }
+.x-role-badge .x-badge-details:disabled { color: var(--role-x-text-dim); cursor: default; }
+.x-role-badge .x-badge-details:focus-visible { outline: 2px solid var(--role-x-accent); outline-offset: 2px; }
+.x-role-badge .x-sep { width: 1px; height: calc(var(--role-x-badge-icon) - 4px); margin: 0 3px; background: var(--role-x-badge-line); }
+@media (pointer: coarse) {
+    .x-role-badge { --role-x-badge-touch: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .x-role-badge { transition: none; }
+}
