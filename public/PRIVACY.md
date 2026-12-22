@@ -1,5 +1,7 @@
 # Role-X privacy
 
+Role-X starts off until you read the disclosure and choose **Enable Role-X** in its popup or options. This applies to new installs and updates from builds that did not ask for consent. Before you opt in, Role-X does not process public profile data from X pages or add it to its caches. Updating does not erase existing caches; you can still remove them with **Clear bios** without opting in.
+
 Role-X processes public biographies that X has already made available while you normally browse x.com or twitter.com. It reads visible biography fields and selected public profile data from successful responses to requests X has already made. For fetch responses and supported requests to api.x.com, Role-X observes data only when the page reads the response. For classic X GraphQL requests made with XMLHttpRequest, Role-X can also read a completed response even if the page has not read its body. It does not make account-information API requests, visit profiles in the background, read request headers or authentication credentials, or send biographies to a service.
 
 Parsing runs locally with deterministic rules. There is no AI service, account, API key, telemetry, shared database, or server. Company images use only the exact company account’s avatar when it has already appeared in supported public X data. Otherwise the badge uses company text or initials. No company/account name or biography is sent to a logo provider, and no hidden company profile is fetched. The browser may request the selected public image from X’s image CDN when rendering its badge; these images use anonymous requests without a referrer. Avatar availability does not verify the affiliation.
@@ -10,7 +12,7 @@ A separate local company-image cache holds at most 256 dated image/identity reco
 
 The Technoking presentation has a separate one-record local identity cache. It records only the relevant public numeric account ID, handle and observation time, with seven-day use. Both the exact handle and ID must be observed together; names and bios cannot trigger it. A changed pair invalidates the presentation. The ordinary card labels this data “Unverified” without claiming self-described employment. The configured affiliations are never stored as fabricated biography evidence. There is no background identity lookup. For this card, Observed means when the public identity pair was observed.
 
-Use **Pause** to stop new collection and remove Role-X badges from open pages. Use **Clear bios** to remove saved biographies, company-image metadata and the separate public identity record and invalidate pending snapshots in open tabs. Previously cleared, unchanged page content is not immediately recollected; new observed evidence may populate the cache again while Role-X is enabled. Removing the extension removes its extension storage through the browser's normal uninstall behavior.
+Use **Pause** to stop new collection and remove Role-X badges from open pages. Pausing does not erase saved data or reset your opt-in. Use **Clear bios** to remove saved biographies, company-image metadata and the separate public identity record and invalidate pending snapshots in open tabs. Previously cleared, unchanged page content is not immediately recollected; new observed evidence may populate the cache again while Role-X is enabled. Removing the extension removes its extension storage through the browser's normal uninstall behavior.
 
 Role-X requests the `storage` permission and runs only on HTTPS x.com and twitter.com pages. The package contains no bundled company logos or web-accessible logo files. Badges use observed company avatars or text; the settings preview uses an original fictional logo and generic text. It does not change your posts, follows, messages, account profile, or X settings.
 
@@ -19,3 +21,7 @@ Reviewed official company handles are excluded by exact account-handle matching.
 Affiliations are self-described public claims, not verified employment. Missing biographies, ambiguous wording and unsupported page structures may produce no badge. The Observed timestamp records when the biography was seen; it is not an employment start date.
 
 The page-to-extension relay validates message shape and bounds before updating local caches, but it cannot authenticate a public claim against scripts already executing in the page. Such a script could fabricate an otherwise valid observation; a badge is not proof that a claim is genuine. The owner image shown in a details card can also reuse an already-loaded native page avatar URL and its request policy; the browser may request that image's origin again if it cannot reuse the cached response. This is separate from the anonymous/no-referrer company-image path described above.
+
+## Chrome Web Store Limited Use
+
+Role-X’s use of data adheres to the Chrome Web Store User Data Policy, including its Limited Use requirements.

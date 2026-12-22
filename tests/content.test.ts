@@ -85,7 +85,8 @@ type Change = { [key: string]: { oldValue?: unknown; newValue?: unknown } };
 async function harness(initial: Record<string, unknown> = {}, delayFirstWrite = false,
   failures: { settingsRead?: boolean; cacheRead?: boolean; delayCacheRead?: boolean; delaySettingsRead?: boolean; deferDom?: boolean; visibleProfile?: boolean; profileHandle?: string; profileBio?: string | null; delayedAvatar?: boolean; startupInvalidation?: 'sync-get' | 'async-get' | 'sync-set' | 'async-set' } = {},
   duringStartup?: (controls: { nativePage: EventTarget; enabled: boolean[]; profile: (handle: string) => void; companies: (values: unknown[]) => void; identities: (values: unknown[]) => void; releaseCache: () => void; releaseSettings: () => void; external: (values: Record<string, unknown>) => void; readyDom: () => void }) => Promise<void>) {
-  let state = structuredClone(initial);
+  let state = structuredClone({ xRoleSettings: { consentGranted: true, enabled: true }, ...initial }) as Record<string, unknown>;
+  const requestedKeys: string[] = [];
   const listeners = new Set<(changes: Change, area: string) => void>();
   const writes: Record<string, unknown>[] = [];
   const enabled: boolean[] = [];
@@ -152,6 +153,7 @@ async function harness(initial: Record<string, unknown> = {}, delayFirstWrite = 
       local: {
         get: (keys: string | string[]) => {
           reads++;
+          requestedKeys.push(...(Array.isArray(keys) ? keys : [keys]));
           if (contextFailure === 'sync-get') throw new Error('Extension context invalidated.');
           if (contextFailure === 'async-get') return Promise.reject(new Error('Extension context invalidated.'));
           return (async () => {
@@ -190,7 +192,7 @@ async function harness(initial: Record<string, unknown> = {}, delayFirstWrite = 
   } });
   const stop = await starting;
   return {
-    external, writes, enabled, read: () => state, release: () => release?.(),
+    external, writes, enabled, requestedKeys, read: () => state, release: () => release?.(),
     silentStorageUpdate: (values: Record<string, unknown>) => { state = { ...state, ...structuredClone(values) }; },
     releaseCache: () => releaseCache?.(),
     stop,
@@ -224,8 +226,41 @@ async function harness(initial: Record<string, unknown> = {}, delayFirstWrite = 
   };
 }
 
+test('fresh and legacy installs neither hydrate caches nor observe X data before consent', async () => {
+  const legacyCache = {
+    xRoleCache: [observation('legacy_owner')],
+    xRoleCompanyAvatars: [{ handle: 'OpenAI', avatarUrl: 'https://pbs.twimg.com/profile_images/123/openai.png', observedAt: Date.now() }],
+    xRoleEasterEggIdentity: [{ ...TECHNOKING_ACCOUNT, observedAt: Date.now() }],
+  };
+  for (const initial of [{ xRoleSettings: undefined }, { xRoleSettings: { enabled: true, showRole: false }, ...legacyCache }]) {
+    const fixture = await harness(initial, false, { visibleProfile: true });
+    try {
+      fixture.profile('pre_opt_in');
+      fixture.companies(legacyCache.xRoleCompanyAvatars);
+      fixture.identities([TECHNOKING_ACCOUNT]);
+      await wait(500);
+      assert.deepEqual(fixture.enabled, [false]);
+      assert.deepEqual(fixture.requestedKeys, ['xRoleSettings']);
+      assert.deepEqual(fixture.writes, []);
+      assert.equal(fixture.badges().length, 0);
+      assert.deepEqual(fixture.read(), initial);
+
+      fixture.external({ xRoleSettings: { consentGranted: true, enabled: true, showRole: false } });
+      fixture.profile('post_opt_in');
+      await wait(650);
+      assert.equal(fixture.enabled.at(-1), true);
+      assert.equal(fixture.badges().length, 1);
+      assert.ok(fixture.requestedKeys.includes('xRoleCache'));
+      const handles = (fixture.read().xRoleCache as { handle: string }[]).map(item => item.handle);
+      assert.ok(handles.includes('post_opt_in'));
+      assert.ok(!handles.includes('pre_opt_in'));
+      if ('xRoleCache' in initial) assert.ok(handles.includes('legacy_owner'));
+    } finally { fixture.cleanup(); }
+  }
+});
+
 test('malformed mixed relay events cannot partially mutate or persist any cache', async () => {
-  const fixture = await harness({ xRoleSettings: { enabled: true, showRole: true } });
+  const fixture = await harness({ xRoleSettings: { consentGranted: true, enabled: true, showRole: true } });
   try {
     const emit = (payload: unknown) => fixture.nativePage.dispatchEvent(new BridgeEvent('x-role:profiles', { detail: JSON.stringify(payload) }));
     emit({ profiles: [{ handle: 'poisoned', bio: 'Engineer at @OpenAI' }], identities: [{ handle: 'elonmusk', accountId: 44196397 }] });
@@ -259,9 +294,9 @@ test('validated preferences enable cold-feed capture before optional cache and D
 
 test('a newer pause event wins over a stale or failed initial settings read', async () => {
   for (const settingsRead of [false, true]) {
-    const fixture = await harness({ xRoleSettings: { enabled: true }, xRoleCache: [] }, false,
+    const fixture = await harness({ xRoleSettings: { consentGranted: true, enabled: true }, xRoleCache: [] }, false,
       { delaySettingsRead: true, settingsRead }, async controls => {
-        controls.external({ xRoleSettings: { enabled: false } });
+        controls.external({ xRoleSettings: { consentGranted: true, enabled: false } });
         controls.releaseSettings();
       });
     try {
@@ -306,7 +341,7 @@ test('a new tab rejects a stale snapshot written after a persisted clear marker'
 });
 
 test('a cache read failure preserves the saved pause preference in the passive handshake', async () => {
-  const fixture = await harness({ xRoleSettings: { enabled: false } }, false, { cacheRead: true });
+  const fixture = await harness({ xRoleSettings: { consentGranted: true, enabled: false } }, false, { cacheRead: true });
   try {
     assert.deepEqual(fixture.enabled, [false]);
     fixture.profile('bob');
@@ -329,7 +364,7 @@ test('unreadable settings keep collection disabled even when the optional cache 
 
 test('invalidated storage reads and writes stop collection and dispose only extension work', async () => {
   for (const mode of ['sync-get', 'async-get', 'sync-set', 'async-set'] as const) {
-    const saved = { xRoleSettings: { enabled: true }, xRoleCache: [observation('alice')] };
+    const saved = { xRoleSettings: { consentGranted: true, enabled: true }, xRoleCache: [observation('alice')] };
     const fixture = await harness(saved);
     let nativeCalls = 0;
     fixture.nativePage.addEventListener('native-check', () => nativeCalls++);
@@ -382,7 +417,7 @@ test('startup invalidation resolves into cleanup without enabling collection or 
 
 test('startup does not attempt settings writes when storage writes are unavailable', async () => {
   for (const startupInvalidation of ['sync-set', 'async-set'] as const) {
-    const saved = { xRoleSettings: { enabled: true, showRole: false }, xRoleCache: [observation('alice')] };
+    const saved = { xRoleSettings: { consentGranted: true, enabled: true, showRole: false }, xRoleCache: [observation('alice')] };
     const fixture = await harness(saved, false, { startupInvalidation });
     try {
       assert.equal(fixture.diagnostics().xRoleState, 'active');
@@ -446,7 +481,7 @@ test('late hydration after invalidation cannot restart observers, timers, writes
   } finally { fixture.releaseCache(); fixture.cleanup(); }
 });
 
-test('a fresh installation renders an explicit unknown employer through the full visible-bio pipeline', async () => {
+test('a newly enabled installation renders an explicit unknown employer through the full visible-bio pipeline', async () => {
   const fixture = await harness({ xRoleCache: [] }, false,
     { visibleProfile: true, profileBio: 'Engineer at @NorthstarDev' });
   try {
@@ -484,11 +519,11 @@ test('populated cache reparsing reaches the unknown-company renderer without tru
 });
 
 test('obsolete appearance marker events cannot reread settings or undo a newer Pause', async () => {
-  const fixture = await harness({ xRoleSettings: { enabled: true } });
+  const fixture = await harness({ xRoleSettings: { consentGranted: true, enabled: true } });
   try {
-    fixture.external({ xRoleSettings: { enabled: false, showRole: false } });
+    fixture.external({ xRoleSettings: { consentGranted: true, enabled: false, showRole: false } });
     const reads = fixture.counts().reads;
-    fixture.silentStorageUpdate({ xRoleSettings: { enabled: true } });
+    fixture.silentStorageUpdate({ xRoleSettings: { consentGranted: true, enabled: true } });
     fixture.external({ xRoleAppearanceDefaultsVersion: 1, xRoleAppearancePresetVersion: 1 });
     await wait(150);
     assert.equal(fixture.counts().reads, reads);
@@ -500,12 +535,12 @@ test('obsolete appearance marker events cannot reread settings or undo a newer P
 });
 
 test('legacy appearance fields cannot override the current role visibility preference', async () => {
-  const fixture = await harness({ xRoleSettings: { enabled: true, showRole: false, size: 'large', background: false,
+  const fixture = await harness({ xRoleSettings: { consentGranted: true, enabled: true, showRole: false, size: 'large', background: false,
     showInfoIcon: true, hovercardTrigger: 'click', theme: 'light' } }, false, { visibleProfile: true });
   try {
     assert.equal(fixture.badges().length, 1);
     assert.equal(fixture.badges()[0].querySelector('.x-role-role'), null);
-    fixture.external({ xRoleSettings: { enabled: true, showRole: true } });
+    fixture.external({ xRoleSettings: { consentGranted: true, enabled: true, showRole: true } });
     await wait(150);
     assert.equal(fixture.badges()[0].querySelector('.x-role-role')?.textContent, 'Engineer');
     assert.equal(fixture.enabled.at(-1), true);
@@ -513,11 +548,11 @@ test('legacy appearance fields cannot override the current role visibility prefe
 });
 
 test('obsolete preference events after explicit cleanup cannot restart Chrome calls or collection', async () => {
-  const fixture = await harness({ xRoleSettings: { enabled: true } });
+  const fixture = await harness({ xRoleSettings: { consentGranted: true, enabled: true } });
   try {
     fixture.stop();
     const stopped = fixture.counts();
-    fixture.external({ xRoleAppearancePresetVersion: 1, xRoleAppearanceDefaultsVersion: 1, xRoleSettings: { enabled: true } });
+    fixture.external({ xRoleAppearancePresetVersion: 1, xRoleAppearanceDefaultsVersion: 1, xRoleSettings: { consentGranted: true, enabled: true } });
     await wait(150);
     assert.deepEqual(fixture.counts(), stopped);
     assert.deepEqual(fixture.writes, []);
@@ -526,19 +561,19 @@ test('obsolete preference events after explicit cleanup cannot restart Chrome ca
 });
 
 test('an in-flight bio cache write cannot overwrite a later Pause', async () => {
-  const fixture = await harness({ xRoleSettings: { enabled: true }, xRoleCache: [] }, true,
+  const fixture = await harness({ xRoleSettings: { consentGranted: true, enabled: true }, xRoleCache: [] }, true,
     { visibleProfile: true, profileBio: 'Engineer at @NorthstarDev' });
   try {
     assert.equal(fixture.diagnostics().xRoleState, 'active');
     assert.equal(fixture.badges().length, 1);
     await wait(400);
     assert.ok(fixture.writes.length > 0, 'the bio snapshot has entered the delayed write');
-    fixture.external({ xRoleSettings: { enabled: false, showRole: false } });
+    fixture.external({ xRoleSettings: { consentGranted: true, enabled: false, showRole: false } });
     fixture.release(); await wait(150);
     assert.equal(fixture.enabled.at(-1), false);
     assert.equal(fixture.diagnostics().xRoleState, 'paused');
     assert.equal(fixture.badges().length, 0);
-    assert.deepEqual(fixture.read().xRoleSettings, { enabled: false, showRole: false });
+    assert.deepEqual(fixture.read().xRoleSettings, { consentGranted: true, enabled: false, showRole: false });
     for (const update of fixture.writes) assert.equal('xRoleSettings' in update, false);
   } finally { fixture.release(); fixture.cleanup(); }
 });
@@ -552,7 +587,7 @@ test('native reconciliation removing only the inserted badge recovers without wa
     await wait(150);
     assert.equal(fixture.badges().length, 1);
     assert.equal(fixture.badges()[0].querySelector('.x-role-company-text')!.textContent, 'NorthstarDev');
-    fixture.external({ xRoleSettings: { enabled: false } });
+    fixture.external({ xRoleSettings: { consentGranted: true, enabled: false } });
     await wait(150);
     assert.equal(fixture.badges().length, 0, 'intentional removal while paused must remain removed');
   } finally { fixture.cleanup(); }
@@ -618,7 +653,7 @@ test('Clear fences delayed avatar hydration and Pause prevents new company obser
   const now=Date.now();const f=await harness({xRoleCompanyAvatars:[{handle:'openai',avatarUrl:companyImageA,observedAt:now-1000}]},false,{visibleProfile:true,delayCacheRead:true});
   try{
     f.external({xRoleCache:[],xRoleCompanyAvatars:[],xRoleCacheClearedAt:Date.now()});f.releaseCache();await wait(200);assert.equal(f.badges().length,0);
-    f.external({xRoleSettings:{enabled:false}});f.companies([{handle:'OpenAI',avatarUrl:companyImageB}]);await wait(400);assert.deepEqual(f.read().xRoleCompanyAvatars,[]);
+    f.external({xRoleSettings:{consentGranted:true,enabled:false}});f.companies([{handle:'OpenAI',avatarUrl:companyImageB}]);await wait(400);assert.deepEqual(f.read().xRoleCompanyAvatars,[]);
   }finally{f.cleanup();}
 });
 
@@ -687,12 +722,12 @@ test('an identity write already in flight cannot resurrect a cleared badge or id
 test('Pause ignores identity-only bridge updates instead of queueing them for Resume', async () => {
   const fixture = await harness({ xRoleCache: [], xRoleEasterEggIdentity: [] }, false, targetProfile);
   try {
-    fixture.external({ xRoleSettings: { enabled: false } });
+    fixture.external({ xRoleSettings: { consentGranted: true, enabled: false } });
     fixture.identities([targetIdentity]); await wait(450);
     assert.deepEqual(fixture.writes, []);
     assert.deepEqual(fixture.read().xRoleEasterEggIdentity, []);
     assert.equal(fixture.badges().length, 0);
-    fixture.external({ xRoleSettings: { enabled: true } }); await wait(150);
+    fixture.external({ xRoleSettings: { consentGranted: true, enabled: true } }); await wait(150);
     assert.equal(fixture.badges().length, 0, 'Resume must not replay the ignored exact identity');
     fixture.identities([targetIdentity]); await wait(450);
     assert.match(fixture.badges()[0]?.textContent ?? '', /Technoking/);
@@ -706,6 +741,8 @@ test('a newer exact pair updates a visible profile without a bio and cannot lend
   const bio = observation(targetIdentity.handle, now - 1000);
   const fixture = await harness({ xRoleCache: [bio], xRoleEasterEggIdentity: [{ ...mismatchedIdentity, observedAt: now - 500 }] }, false, targetProfile);
   try {
+    // Cache hydration now waits for the consent snapshot; initial render is asynchronous.
+    await wait(150);
     assert.match(fixture.badges()[0]?.textContent ?? '', /Engineer/);
     fixture.openFirstBadge();
     fixture.identities([targetIdentity]); await wait(450);
@@ -733,6 +770,8 @@ test('a newer stored identity mismatch discovered during unrelated persistence r
   const older = { ...targetIdentity, observedAt: Date.now() - 1000 };
   const fixture = await harness({ xRoleCache: [], xRoleEasterEggIdentity: [older] }, false, targetProfile);
   try {
+    // Cache hydration now waits for the consent snapshot; initial render is asynchronous.
+    await wait(150);
     assert.match(fixture.badges()[0]?.textContent ?? '', /Technoking/);
     fixture.openFirstBadge();
     assert.equal(fixture.card()?.hidden, false);
@@ -802,7 +841,7 @@ for (const live of [false, true]) test(live
   class SyntheticResponse extends PendingResponse { override json() { return super.json(); } }
   let endRelay: (() => void) | undefined;
   let pendingAfterClear: SyntheticResponse | undefined;
-  const fixture = await harness({ xRoleSettings: { enabled: true }, xRoleCache: [],
+  const fixture = await harness({ xRoleSettings: { consentGranted: true, enabled: true }, xRoleCache: [],
     ...(!live ? { xRoleCacheClearedAt: Date.now() - 1000 } : {}) }, false,
     { visibleProfile: true, profileBio: null, delayCacheRead: true, delaySettingsRead: live }, async controls => {
       const scope = Object.assign(controls.nativePage, { Response: SyntheticResponse, CustomEvent: BridgeEvent });

@@ -1,18 +1,21 @@
 import type { ExtensionContext } from './context';
 
 export interface Settings {
+  consentGranted: boolean;
   enabled: boolean;
   showRole: boolean;
 }
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
-  enabled: true, showRole: true
+  consentGranted: false, enabled: false, showRole: true
 });
 
 export function normalizeSettings(input: unknown): Settings {
   const value = input && typeof input === 'object' ? input as Record<string, unknown> : {};
+  const consentGranted = value.consentGranted === true;
   return {
-    enabled: typeof value.enabled === 'boolean' ? value.enabled : true,
+    consentGranted,
+    enabled: consentGranted && value.enabled === true,
     showRole: typeof value.showRole === 'boolean' ? value.showRole : true
   };
 }
@@ -44,11 +47,22 @@ export async function saveSettings(settings: Settings, context?: ExtensionContex
 
 // Options and popup share the extension origin, but not a JavaScript queue.
 // Merge only the edited preference while holding the same cross-page lock.
-export async function saveSetting(key: keyof Settings, value: boolean, context?: ExtensionContext): Promise<void> {
+async function updateSettings(edit: (latest: Settings) => Settings, context?: ExtensionContext): Promise<void> {
   if (context && !context.active) return;
   if (!globalThis.navigator?.locks) throw new Error('Could not safely save settings. Reopen Role-X and try again.');
   await navigator.locks.request('role-x:settings', async () => {
     const latest = await readSettings(context);
-    await saveSettings({ ...latest, [key]: value }, context);
+    await saveSettings(edit(latest), context);
   });
+}
+
+export function saveSetting(key: 'enabled' | 'showRole', value: boolean, context?: ExtensionContext): Promise<void> {
+  return updateSettings(latest => ({ ...latest, [key]: value }), context);
+}
+
+export function grantConsent(context?: ExtensionContext): Promise<void> {
+  // A second popup with stale onboarding must not undo a newer Pause.
+  return updateSettings(latest => latest.consentGranted ? latest : {
+    ...latest, consentGranted: true, enabled: true
+  }, context);
 }

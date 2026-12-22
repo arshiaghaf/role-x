@@ -16,7 +16,15 @@
       <span class="local-tag">Stored locally</span>
     </header>
     <main>
-      <form id="settings-form">
+      <section id="first-run" class="first-run" aria-labelledby="first-run-title" hidden>
+        <h2 id="first-run-title" class="section-heading">Enable Role-X</h2>
+        <p>Role-X reads already-loaded public profile information on X to show company and role badges. It keeps a small cache on this device for up to seven days and may load company avatars from X. It doesn’t send bios to a server.</p>
+        <div class="first-run-actions">
+          <button type="button" id="grant-consent" class="button button-secondary" disabled>Enable Role-X</button>
+          <a href="PRIVACY.txt" target="_blank" rel="noopener">Privacy policy</a>
+        </div>
+      </section>
+      <form id="settings-form" hidden>
         <section class="extension-state" id="extension-state" aria-labelledby="extension-status">
           <div class="state-copy"><h2 id="extension-status">Loading settings</h2><p>Company and role context on X</p></div>
           <label class="toggle"><input type="checkbox" name="enabled" aria-label="Enable Role-X"><span class="toggle-track" aria-hidden="true"></span></label>
@@ -37,7 +45,7 @@
         </fieldset>
       </form>
       <section class="cache-summary" aria-labelledby="cache-title">
-        <div class="cache-overview"><div class="cache-details"><h2 id="cache-title" class="cache-heading">Saved public bios</h2><p class="cache-total"><span id="cache-count" class="cache-number">0</span><span class="cache-unit">of 500</span></p></div><button type="button" class="button button-secondary" id="clear-cache">Clear bios</button></div>
+        <div class="cache-overview"><div class="cache-details"><h2 id="cache-title" class="cache-heading">Saved public bios</h2><p class="cache-total" id="cache-total" hidden><span id="cache-count" class="cache-number">0</span><span class="cache-unit">of 500</span></p></div><button type="button" class="button button-secondary" id="clear-cache">Clear bios</button></div>
         <p class="cache-caption">Used for up to 7 days. Clearing also removes saved company image metadata and account context.</p>
       </section>
       <p class="hint behavior">Current affiliations only. A company alone shows its avatar or name. Former roles and unclear mentions are skipped.</p>

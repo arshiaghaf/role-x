@@ -18,3 +18,9 @@ body.options { width: min(672px, 100%); max-height: none; margin: 32px auto; }
 body.options .app { padding-inline: 32px; }
 body.options .preview-post { min-height: 80px; padding: 16px; }
 @media (max-width: 420px) { body.options { margin: 0 auto; } body.options .app { padding-inline: 20px; } }
+/* Keep the prompt and controls mutually exclusive before and after consent. */
+#first-run[hidden], #settings-form[hidden], #cache-total[hidden] { display: none; }
+.first-run { padding: 18px 16px; border: 1px solid var(--role-x-border); border-radius: 12px; background: var(--role-x-surface); }
+.first-run p { margin: 0; color: var(--role-x-text-dim); font-size: 13px; line-height: 1.5; }
+.first-run-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.first-run-actions a { color: var(--role-x-text); font-size: 12px; text-underline-offset: 3px; }

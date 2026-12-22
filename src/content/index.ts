@@ -31,6 +31,7 @@ async function initialize(): Promise<() => void> {
     const descriptions = new WeakMap<HTMLElement, string>();
     let settings: Settings = { ...DEFAULT_SETTINGS, enabled: false };
     let preferencesReady = false;
+    let hydrationStarted = false;
     // Metadata can arrive while the optional initial storage read is pending.
     // Keep just the bounded, volatile classification; never seed a bio for it.
     let startingClasses: Map<string, { type: VerifiedType; at: number }> | undefined = new Map();
@@ -149,15 +150,15 @@ async function initialize(): Promise<() => void> {
         if (enabled) sendCompanyCandidates(true);
     }
     function persist(): void {
-        if (!storage || lifecycle.disposed || !contextActive()) return;
+        if (!settings.consentGranted || !storage || lifecycle.disposed || !contextActive()) return;
         clearTimeout(writeTimer);
         writeTimer = setTimeout(() => {
             const generation = clearGeneration;
             // Read before writing so a tab's full snapshot does not replace a
             // newer profile observed in another tab while this write waited.
-            if (!contextActive()) return;
+            if (!settings.consentGranted || !contextActive()) return;
             void context.runAsync(() => storage!.get(['xRoleCache', 'xRoleCompanyAvatars', 'xRoleEasterEggIdentity', 'xRoleCacheClearedAt'])).then(saved => {
-                if (!saved || generation !== clearGeneration || lifecycle.disposed || !contextActive()) return;
+                if (!settings.consentGranted || !saved || generation !== clearGeneration || lifecycle.disposed || !contextActive()) return;
                 if (rememberClear(saved.xRoleCacheClearedAt)) { persist(); return; }
                 mergeSaved(saved.xRoleCache); mergeSavedAvatars(saved.xRoleCompanyAvatars); mergeSavedIdentities(saved.xRoleEasterEggIdentity);
                 const snapshot = cache.snapshot(), json = JSON.stringify(snapshot);
@@ -286,6 +287,7 @@ async function initialize(): Promise<() => void> {
     lifecycle.listen(window, 'pagehide', () => sendEnabled(false));
     lifecycle.listen(window, 'pageshow', () => { sendEnabled(); schedule(); });
     lifecycle.listen(document, 'load', (event: Event) => {
+        if (!settings.enabled) return;
         const image = event.target;
         if (!(image instanceof HTMLImageElement) || image.closest('.x-role-badge, .x-role-details')) return;
         const nativeId = image.closest('[data-testid^="UserAvatar-Container-"]')?.getAttribute('data-testid') || '';
@@ -306,7 +308,14 @@ async function initialize(): Promise<() => void> {
             settings = normalizeSettings(changes.xRoleSettings.newValue); sendEnabled();
             diagnostic(settings.enabled ? 'active' : 'paused');
             if (!settings.enabled) removeBadges();
+            hydrateCache();
             schedule();
+        }
+        if (!settings.consentGranted) {
+            // The clear timestamp is not profile data. Fence native reads even
+            // while a previously consented tab is still loading its settings.
+            if ('xRoleCacheClearedAt' in changes) rememberClear(changes.xRoleCacheClearedAt.newValue);
+            return;
         }
         let reconcile = false;
         if ('xRoleCacheClearedAt' in changes) {
@@ -374,21 +383,25 @@ async function initialize(): Promise<() => void> {
         if (settingsRevision === startingSettingsRevision) settings = { ...DEFAULT_SETTINGS, enabled: false };
     }).then(() => {
         if (lifecycle.disposed || !contextActive()) return;
-        preferencesReady = true; diagnostic(settings.enabled ? 'active' : 'paused'); sendEnabled();
+        preferencesReady = true; diagnostic(settings.enabled ? 'active' : 'paused'); sendEnabled(); hydrateCache();
     });
-    const hydrationGeneration = clearGeneration;
-    void context.runAsync(() => storage?.get(['xRoleCache', 'xRoleCompanyAvatars', 'xRoleEasterEggIdentity', 'xRoleCacheClearedAt'])).then(savedCache => {
-        if (!savedCache || lifecycle.disposed || hydrationGeneration !== clearGeneration || !contextActive()) return;
-        rememberClear(savedCache.xRoleCacheClearedAt);
-        // mergeSaved preserves newer in-session observations, including bios
-        // read from visible DOM while optional storage hydration was pending.
-        mergeSaved(savedCache.xRoleCache); mergeSavedAvatars(savedCache.xRoleCompanyAvatars); mergeSavedIdentities(savedCache.xRoleEasterEggIdentity);
-        lastSaved = JSON.stringify(savedCache.xRoleCache) || ''; lastSavedAvatars = JSON.stringify(savedCache.xRoleCompanyAvatars) || ''; lastSavedIdentities = JSON.stringify(savedCache.xRoleEasterEggIdentity) || '';
-        if ((Array.isArray(savedCache.xRoleCache) && JSON.stringify(cache.snapshot()) !== lastSaved) ||
-            (Array.isArray(savedCache.xRoleCompanyAvatars) && JSON.stringify(companyAvatars.snapshot()) !== lastSavedAvatars) ||
-            (Array.isArray(savedCache.xRoleEasterEggIdentity) && JSON.stringify(easterEggIdentities.snapshot()) !== lastSavedIdentities)) persist();
-        schedule();
-    }).catch(() => { /* Optional cache failure cannot block or alter preferences. */ }).finally(() => { startingClasses = undefined; });
+    function hydrateCache(): void {
+        if (!preferencesReady || !settings.consentGranted || hydrationStarted) return;
+        hydrationStarted = true;
+        const hydrationGeneration = clearGeneration;
+        void context.runAsync(() => storage?.get(['xRoleCache', 'xRoleCompanyAvatars', 'xRoleEasterEggIdentity', 'xRoleCacheClearedAt'])).then(savedCache => {
+            if (!settings.consentGranted || !savedCache || lifecycle.disposed || hydrationGeneration !== clearGeneration || !contextActive()) return;
+            rememberClear(savedCache.xRoleCacheClearedAt);
+            // mergeSaved preserves newer in-session observations, including bios
+            // read from visible DOM while optional storage hydration was pending.
+            mergeSaved(savedCache.xRoleCache); mergeSavedAvatars(savedCache.xRoleCompanyAvatars); mergeSavedIdentities(savedCache.xRoleEasterEggIdentity);
+            lastSaved = JSON.stringify(savedCache.xRoleCache) || ''; lastSavedAvatars = JSON.stringify(savedCache.xRoleCompanyAvatars) || ''; lastSavedIdentities = JSON.stringify(savedCache.xRoleEasterEggIdentity) || '';
+            if ((Array.isArray(savedCache.xRoleCache) && JSON.stringify(cache.snapshot()) !== lastSaved) ||
+                (Array.isArray(savedCache.xRoleCompanyAvatars) && JSON.stringify(companyAvatars.snapshot()) !== lastSavedAvatars) ||
+                (Array.isArray(savedCache.xRoleEasterEggIdentity) && JSON.stringify(easterEggIdentities.snapshot()) !== lastSavedIdentities)) persist();
+            schedule();
+        }).catch(() => { /* Optional cache failure cannot block or alter preferences. */ }).finally(() => { startingClasses = undefined; });
+    }
     // Validated preferences remain mandatory; cached bios never gate rendering.
     await settingsTask;
     if (lifecycle.disposed) return shutdown;
@@ -400,6 +413,7 @@ async function initialize(): Promise<() => void> {
     if (lifecycle.disposed) return shutdown;
     diagnostic(settings.enabled ? 'active' : 'paused');
     const observer = new MutationObserver(records => {
+        if (!settings.enabled) return;
         // Coalesce native updates. Ignore our own card and badge subtrees to avoid
         // feedback loops, and bound record inspection during large timeline swaps.
         for (const mutation of records.slice(0, 100)) {
