@@ -4,10 +4,31 @@ Source revision: 8cd76d053584e5bd5c5d3b7dea37566b0f99fcb1
 Author: https://primepage.de
 
 The upstream extension/package.json at that revision declares the MIT license
-and credits xaitax. Its README credits Alexander Hagenah. The complete MIT
-permission notice is included in LICENSE, distributed with Role-X.
+and credits xaitax. Its README credits Alexander Hagenah.
+
+X-Posed portions: Alexander Hagenah (@xaitax)
+The MIT license text for these portions follows and is also included in the
+LICENSE file distributed with Role-X.
 
 Adapted portions include the Graphite palette, badge styling, lifecycle
 helper, DOM insertion/identity patterns, and the observation of public page
 responses. Role-X derives company and role context locally. It does not
 include the upstream background service or its private API and cloud lookups.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
