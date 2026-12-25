@@ -4,7 +4,7 @@
 
 <h1 align="center">Role-X</h1>
 
-Role-X adds company and role badges beside people on X, so you get the context without opening their profile. It uses public bios X has already loaded and shows the company’s logo when its avatar is available. Bio-based badges reflect self-described roles, not verified employment.
+Role-X is a Chrome extension that adds company and role badges beside people on X, so you get the context without opening their profile. It uses public bios X has already loaded and shows the company’s logo when its avatar is available. Bio-based badges reflect self-described roles, not verified employment.
 
 <img src="docs/screenshots/role-x-on-x-light.png" width="640" alt="On a public X post by Wojciech Zaremba, Role-X places the OpenAI logo and Co-Founder label beside his handle.">
 
