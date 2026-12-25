@@ -10,25 +10,9 @@ Role-X is a Chrome extension that adds company and role badges beside people on 
 
 *Role-X on a [public X post](https://x.com/woj_zaremba/status/2134614694430449913). The badge reflects a self-described role, not an endorsement.*
 
-## Install from source
+## Set up with an agent
 
-**You need:** Chrome 111 or newer, and [Node.js 26](https://nodejs.org/en/download) (26.15.1 or newer in the 26.x line) with npm. Role-X doesn't need its own account, API key, or server.
-
-1. Download this repository with **Code → Download ZIP** and extract it, or clone it with Git. Open a terminal in the extracted or cloned folder (the one with `package.json`).
-2. Run:
-
-   ```sh
-   npm ci --ignore-scripts
-   npm run build
-   ```
-
-   A successful build creates `dist/` in that folder. You should see `dist/manifest.json`.
-3. In Chrome, type `chrome://extensions` in the address bar. Turn on **Developer mode**, click **Load unpacked**, and select **dist**, not the repository root.
-4. Open Role-X from Chrome’s Extensions menu. Read the disclosure and choose **Enable Role-X**, then refresh any open X tabs. After rebuilding later, click **Reload** on the Role-X extension card, then refresh X again.
-
-## Set up with a coding agent
-
-Open this repository in your coding agent or give it the repository URL, then paste:
+Open this repository in your agent or give it the repository URL, then paste:
 
 ```text
 Set up Role-X in this checkout.
@@ -58,6 +42,22 @@ If a badge is missing, make sure Role-X is enabled and try refreshing. An ordina
 ## Privacy
 
 Role-X starts off until you choose **Enable Role-X** in its popup or options, including after an update from a build that did not ask for consent. Before you opt in, Role-X does not process public profile data from X pages or add it to its caches. Parsing and storage stay on your device. There are no background profile lookups or analytics. The browser may request an image from X when showing an avatar. Role-X stores up to 500 bio entries for up to seven days. See [Privacy](public/PRIVACY.md) for image requests, retention, and data controls.
+
+## Install from source
+
+**You need:** Chrome 111 or newer, and [Node.js 26](https://nodejs.org/en/download) (26.15.1 or newer in the 26.x line) with npm. Role-X doesn't need its own account, API key, or server.
+
+1. Download this repository with **Code → Download ZIP** and extract it, or clone it with Git. Open a terminal in the extracted or cloned folder (the one with `package.json`).
+2. Run:
+
+   ```sh
+   npm ci --ignore-scripts
+   npm run build
+   ```
+
+   A successful build creates `dist/` in that folder. You should see `dist/manifest.json`.
+3. In Chrome, type `chrome://extensions` in the address bar. Turn on **Developer mode**, click **Load unpacked**, and select **dist**, not the repository root.
+4. Open Role-X from Chrome’s Extensions menu. Read the disclosure and choose **Enable Role-X**, then refresh any open X tabs. After rebuilding later, click **Reload** on the Role-X extension card, then refresh X again.
 
 ## Credits and license
 
