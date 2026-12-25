@@ -8,8 +8,6 @@ Role-X is a Chrome extension that adds company and role badges beside people on 
 
 <img src="docs/screenshots/role-x-on-x-light.png" width="640" alt="On a public X post by Wojciech Zaremba, Role-X places the OpenAI logo and Co-Founder label beside his handle.">
 
-*Role-X on a [public X post](https://x.com/woj_zaremba/status/2134614694430449913). The badge reflects a self-described role, not an endorsement.*
-
 ## Set up with an agent
 
 Open this repository in your agent or give it the repository URL, then paste:
