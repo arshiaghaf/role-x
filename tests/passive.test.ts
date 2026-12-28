@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { installPassive, isGraphqlResponseUrl, PASSIVE_EVENTS, PASSIVE_LIMITS, readProfiles } from '../src/passive/relay';
+import { installPassive, isGraphqlResponseUrl, PASSIVE_EVENTS, PASSIVE_LIMITS, readProfiles, type PublicData } from '../src/passive/relay';
 
 const url = 'https://x.com/i/api/graphql/abc/HomeTimeline';
 const publicUrl = 'https://api.x.com/graphql/demo-query_123/UserByScreenName';
@@ -250,7 +250,7 @@ function realm() {
     }
   }
   const scope = Object.assign(events, { Response: FakeResponse, XMLHttpRequest: FakeXHR, CustomEvent });
-  const relays: { profiles: { handle: string; bio: string }[] }[] = [];
+  const relays: Pick<PublicData, 'profiles'>[] = [];
   const details: string[] = [];
   scope.addEventListener(PASSIVE_EVENTS.profiles, event => {
     const detail = (event as CustomEvent<string>).detail;
