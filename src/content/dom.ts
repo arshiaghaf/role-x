@@ -9,7 +9,7 @@ export type OwnerPresentation = {
     displayName?: string;
     avatarUrl?: string;
     avatarCrossOrigin?: HTMLImageElement['crossOrigin'];
-    avatarReferrerPolicy?: string;
+    avatarReferrerPolicy?: HTMLImageElement['referrerPolicy'];
 };
 
 /** Read only the public bio's visible text, without inventing clause boundaries.
