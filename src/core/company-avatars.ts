@@ -5,7 +5,7 @@ import { compareCodeUnits, compareObservationOrder } from './observation-order';
 
 export const COMPANY_AVATAR_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export { MAX_COMPANY_AVATARS };
-export interface CompanyAvatarRecord extends PublicCompanyAvatar { avatarUrl: string | null; observedAt: number; identityInvalidated?: true }
+export interface CompanyAvatarRecord extends PublicCompanyAvatar { avatarUrl: Required<PublicCompanyAvatar>['avatarUrl']; observedAt: number; identityInvalidated?: true }
 const reviewed = new Set(COMPANIES.flatMap(company => company.handles).map(handle => handle.toLowerCase()));
 const classification = (value: unknown): value is VerifiedType => value === 'business' || value === 'blue' || value === 'government';
 const validTime = (now: number) => Number.isFinite(now) && now >= 0;

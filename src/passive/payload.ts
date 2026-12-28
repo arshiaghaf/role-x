@@ -1,12 +1,9 @@
-import { PASSIVE_LIMITS, type PublicProfile } from './profiles';
+import { PASSIVE_LIMITS, type PublicProfile, type PublicData } from './profiles';
 import { isCompanyAvatarUrl, type PublicCompanyAvatar } from '../shared/company-avatar';
-import { relevantEasterEggIdentity, validPublicIdentity, type PublicEasterEggIdentity } from '../shared/easter-egg';
+import { relevantEasterEggIdentity, validPublicIdentity } from '../shared/easter-egg';
 
-export interface ProfilePayload {
-  profiles: PublicProfile[];
-  companies: PublicCompanyAvatar[];
-  identities: PublicEasterEggIdentity[];
-}
+// The decoder normalizes all three known relay lanes to present arrays.
+export type ProfilePayload = Required<Pick<PublicData, 'profiles' | 'companies' | 'identities'>>;
 
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);

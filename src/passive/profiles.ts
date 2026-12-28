@@ -1,12 +1,10 @@
-import type { VerifiedType } from '../core/types';
+import type { BioObservation, VerifiedType } from '../core/types';
 import { COMPANIES } from '../core/companies';
 import { isCompanyAvatarUrl, type PublicCompanyAvatar } from '../shared/company-avatar';
 import { exactTechnokingIdentity, relevantEasterEggIdentity, validPublicIdentity, type PublicEasterEggIdentity } from '../shared/easter-egg';
 
 /** Public-bio projection, adapted from X-Posed's MIT-licensed passive walker. */
-export interface PublicProfile {
-  handle: string;
-  bio: string;
+export interface PublicProfile extends Pick<BioObservation, 'handle' | 'bio'> {
   verifiedType?: VerifiedType;
 }
 

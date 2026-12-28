@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startContent } from '../src/content/index';
 import { installPassive } from '../src/passive/relay';
-import { BioCache } from '../src/core/index';
+import { BioCache, type BioObservation } from '../src/core/index';
+import type { DatedEasterEggIdentity } from '../src/core/easter-egg';
+import type { CompanyAvatarRecord } from '../src/core/company-avatars';
 import { TECHNOKING_ACCOUNT } from '../src/shared/easter-egg';
 
 // Small synthetic DOM keeps storage coordination isolated; optional native-like
@@ -251,7 +253,7 @@ test('fresh and legacy installs neither hydrate caches nor observe X data before
       assert.equal(fixture.enabled.at(-1), true);
       assert.equal(fixture.badges().length, 1);
       assert.ok(fixture.requestedKeys.includes('xRoleCache'));
-      const handles = (fixture.read().xRoleCache as { handle: string }[]).map(item => item.handle);
+      const handles = (fixture.read().xRoleCache as Pick<BioObservation, 'handle'>[]).map(item => item.handle);
       assert.ok(handles.includes('post_opt_in'));
       assert.ok(!handles.includes('pre_opt_in'));
       if ('xRoleCache' in initial) assert.ok(handles.includes('legacy_owner'));
@@ -273,7 +275,7 @@ test('malformed mixed relay events cannot partially mutate or persist any cache'
     assert.equal(fixture.read().xRoleCompanyAvatars, undefined);
     assert.equal(fixture.read().xRoleEasterEggIdentity, undefined);
     fixture.profile('legitimate'); await wait(450);
-    assert.deepEqual((fixture.read().xRoleCache as { handle: string }[]).map(item => item.handle), ['legitimate']);
+    assert.deepEqual((fixture.read().xRoleCache as Pick<BioObservation, 'handle'>[]).map(item => item.handle), ['legitimate']);
   } finally { fixture.cleanup(); }
 });
 
@@ -288,7 +290,7 @@ test('validated preferences enable cold-feed capture before optional cache and D
   });
   try {
     await wait(450);
-    assert.deepEqual((fixture.read().xRoleCache as { handle: string }[]).map(item => item.handle), ['cold_feed']);
+    assert.deepEqual((fixture.read().xRoleCache as Pick<BioObservation, 'handle'>[]).map(item => item.handle), ['cold_feed']);
   } finally { fixture.cleanup(); }
 });
 
@@ -316,7 +318,7 @@ test('an external partial cache snapshot preserves and saves this tab’s pendin
     fixture.external({ xRoleCache: [observation('alice')] });
     await wait(650);
     assert.ok(fixture.writes.length > 0);
-    assert.deepEqual((fixture.read().xRoleCache as { handle: string }[]).map(item => item.handle).sort(), ['alice', 'bob']);
+    assert.deepEqual((fixture.read().xRoleCache as Pick<BioObservation, 'handle'>[]).map(item => item.handle).sort(), ['alice', 'bob']);
   } finally { fixture.cleanup(); }
 });
 
@@ -358,7 +360,7 @@ test('unreadable settings keep collection disabled even when the optional cache 
     fixture.profile('bob');
     await wait(450);
     assert.ok(fixture.enabled.every(value => value === false));
-    assert.deepEqual((fixture.read().xRoleCache as { handle: string }[]).map(item => item.handle), ['alice']);
+    assert.deepEqual((fixture.read().xRoleCache as Pick<BioObservation, 'handle'>[]).map(item => item.handle), ['alice']);
   } finally { fixture.cleanup(); }
 });
 
@@ -438,7 +440,7 @@ test('a pending optional cache never delays DOM observer startup or a visible bi
     assert.equal(fixture.badges()[0].dataset.handle, 'fresh_owner');
     assert.equal(fixture.badges()[0].className, 'x-role-badge', 'preserve independent badge ownership');
     fixture.releaseCache(); await wait(450);
-    assert.deepEqual((fixture.read().xRoleCache as { handle: string }[]).map(item => item.handle), ['fresh_owner']);
+    assert.deepEqual((fixture.read().xRoleCache as Pick<BioObservation, 'handle'>[]).map(item => item.handle), ['fresh_owner']);
   } finally { fixture.releaseCache(); fixture.cleanup(); }
 });
 
@@ -448,7 +450,7 @@ test('late optional hydration preserves fresher visible observations over older 
   try {
     assert.equal(fixture.badges().length, 1);
     fixture.releaseCache(); await wait(450);
-    const saved = fixture.read().xRoleCache as { handle: string; bio: string }[];
+    const saved = fixture.read().xRoleCache as Pick<BioObservation, 'handle' | 'bio'>[];
     assert.equal(saved.length, 1); assert.equal(saved[0].bio, 'Engineer at @OpenAI');
     assert.equal(fixture.badges()[0].querySelector('.x-role-role')?.textContent, 'Engineer');
   } finally { fixture.releaseCache(); fixture.cleanup(); }
@@ -619,7 +621,7 @@ test('clearing independently old classification preserves a newer bio while fres
       if (!initiallyPresent) fixture.external({ xRoleCache: [record] });
       await wait(450);
       assert.equal(fixture.badges().length, 1);
-      const saved = (fixture.read().xRoleCache as { observedAt: number; verification?: unknown }[])[0];
+      const saved = (fixture.read().xRoleCache as Pick<BioObservation, 'observedAt' | 'verification'>[])[0];
       assert.equal(saved.observedAt, bioAt, 'cleanup must not refresh the bio timestamp');
       assert.equal(saved.verification, undefined, 'pre-clear metadata must not survive through persistence');
       fixture.external({ xRoleCache: [{ ...record, verification: { type: 'business', observedAt: now - 200 } }] });
@@ -672,7 +674,7 @@ test('a newer mismatched identity fences delayed exact-pair cache hydration', as
     assert.equal(fixture.badges().length, 0);
     fixture.releaseCache(); await wait(450);
     assert.equal(fixture.badges().length, 0, 'late exact identity must not replace the newer mismatch');
-    const saved = fixture.read().xRoleEasterEggIdentity as { accountId: string; observedAt: number }[];
+    const saved = fixture.read().xRoleEasterEggIdentity as Pick<DatedEasterEggIdentity, 'accountId' | 'observedAt'>[];
     assert.equal(saved.length, 1);
     assert.equal(saved[0].accountId, mismatchedIdentity.accountId);
     assert.ok(saved[0].observedAt > older.observedAt);
@@ -783,7 +785,7 @@ test('a newer stored identity mismatch discovered during unrelated persistence r
     assert.deepEqual(fixture.read().xRoleEasterEggIdentity, [newer]);
     assert.equal(fixture.badges().length, 0, 'the storage merge must schedule a visible rescan even if its own write event is deduplicated');
     assert.equal(fixture.card()?.hidden, true);
-    assert.ok((fixture.read().xRoleCache as { handle: string }[]).some(item => item.handle === 'unrelated_owner'));
+    assert.ok((fixture.read().xRoleCache as Pick<BioObservation, 'handle'>[]).some(item => item.handle === 'unrelated_owner'));
   } finally { fixture.cleanup(); }
 });
 
@@ -817,9 +819,9 @@ test('an empty lane in another tab’s first save preserves local pending observ
     fixture.external({ xRoleCache: [], xRoleCompanyAvatars: [], xRoleEasterEggIdentity: [] });
     await wait(500);
     const saved = fixture.read();
-    assert.deepEqual((saved.xRoleCache as { handle: string }[]).map(entry => entry.handle), ['fresh_owner']);
-    assert.deepEqual((saved.xRoleCompanyAvatars as { avatarUrl: string }[]).map(entry => entry.avatarUrl), [companyImageA]);
-    assert.deepEqual((saved.xRoleEasterEggIdentity as { handle: string }[]).map(entry => entry.handle), [TECHNOKING_ACCOUNT.handle]);
+    assert.deepEqual((saved.xRoleCache as Pick<BioObservation, 'handle'>[]).map(entry => entry.handle), ['fresh_owner']);
+    assert.deepEqual((saved.xRoleCompanyAvatars as Pick<CompanyAvatarRecord, 'avatarUrl'>[]).map(entry => entry.avatarUrl), [companyImageA]);
+    assert.deepEqual((saved.xRoleEasterEggIdentity as Pick<DatedEasterEggIdentity, 'handle'>[]).map(entry => entry.handle), [TECHNOKING_ACCOUNT.handle]);
     fixture.external({ xRoleCache: [], xRoleCompanyAvatars: [], xRoleEasterEggIdentity: [], xRoleCacheClearedAt: Date.now() });
     await wait(450);
     for (const key of ['xRoleCache', 'xRoleCompanyAvatars', 'xRoleEasterEggIdentity']) assert.deepEqual(fixture.read()[key], []);
