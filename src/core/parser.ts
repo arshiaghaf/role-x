@@ -2,7 +2,9 @@ import { COMPANIES, COMPANY_BY_ID, companyIdForName } from './companies';
 import type { Affiliation } from './types';
 import { normalizeRole, ROLE_ALIASES, ROLE_QUALIFIER_ALIASES } from '../shared/role-normalization';
 
-type Mention = { companyId: string; start: number; end: number; company?: { name: string; handle?: string } };
+type TextRange = { start: number; end: number };
+type TextSpan = TextRange & { text: string };
+type Mention = TextRange & Pick<Affiliation, 'companyId' | 'company'>;
 const MAX_BIO_LENGTH = 10_000;
 const MAX_CANDIDATES = 64;
 const MAX_AFFILIATIONS = 16;
@@ -32,7 +34,7 @@ const mentionPattern = new RegExp(`(^|[^\\p{L}\\p{N}_@])(${terms.map(term => esc
 const termCompany = new Map(terms.map(term => [term.text.toLowerCase(), term.companyId]));
 const urlTokenMarker = /https?:\/\/|www\.|(?:^|[^\p{L}\p{N}_@])(?:[a-z0-9-]+\.)+[a-z]{2,}(?=[/:?#]|$)/iu;
 
-function urlTokenRanges(text: string): { start: number; end: number }[] {
+function urlTokenRanges(text: string): TextRange[] {
   return [...text.matchAll(/\S+/g)].filter(match => urlTokenMarker.test(match[0])).map(match => ({ start: match.index!, end: match.index! + match[0].length }));
 }
 
@@ -41,7 +43,7 @@ function maskUrlTokens(text: string): string {
 }
 
 function bioClauses(bio: string): string[] {
-  const parts: { text: string; start: number; end: number; separator: string }[] = [];
+  const parts: (TextSpan & { separator: string })[] = [];
   let start = 0;
   // URL query/path punctuation is not a biography clause separator. Keep the
   // original text for evidence while finding boundaries in the masked copy.
@@ -178,8 +180,8 @@ function explicitAccountDisclaimer(bio: string): boolean {
   return sentences.some(sentence => assertion.test(sentence) || sentence.split(/,\s*/).some(part => assertion.test(part)) || standalone.test(sentence));
 }
 
-function suffixParts(text: string): { start: number; end: number; text: string }[] {
-  const result: { start: number; end: number; text: string }[] = [];
+function suffixParts(text: string): TextSpan[] {
+  const result: TextSpan[] = [];
   let start = 0;
   for (const delimiter of text.matchAll(/[,;|\n\r()[\]{}]|[.!?](?=\s|$)/g)) {
     if (delimiter[0] === '.') {
@@ -242,7 +244,7 @@ function hasProfessionalTitleWord(text: string): boolean {
 function maskNonEmploymentHistory(text: string): string {
   let masked = text;
   const parts = suffixParts(text).flatMap(part => {
-    const claims: { start: number; end: number; text: string }[] = [];
+    const claims: TextSpan[] = [];
     let start = 0;
     for (const join of part.text.matchAll(/\s+(?:and|&)\s+/gi)) {
       claims.push({ start: part.start + start, end: part.start + join.index!, text: part.text.slice(start, join.index) });
@@ -571,7 +573,7 @@ function backwardQualification(text: string): boolean {
   return /^(?:former(?:ly)?|previous(?:ly)?|prev\.?|ex|past|incoming|future|fan|client|customer|investor|not\s+(?:really|actually)|never|no\s+longer)$/i.test(safe) || (completedDateRange.exec(safe)?.[0] === safe);
 }
 
-function maskScopedQualifications(text: string, ranges: { start: number; end: number }[]): string {
+function maskScopedQualifications(text: string, ranges: TextRange[]): string {
   for (const range of ranges) {
     if (range.start >= text.length) continue;
     const end = Math.min(range.end, text.length);
@@ -580,7 +582,7 @@ function maskScopedQualifications(text: string, ranges: { start: number; end: nu
   return text;
 }
 
-function followingClaimBoundary(suffix: string): { suffix: string; prefix: string; backward: { start: number; end: number }[] } | undefined {
+function followingClaimBoundary(suffix: string): { suffix: string; prefix: string; backward: TextRange[] } | undefined {
   // Preserve the complete context after the first genuine separator. Never
   // retry a later comma/slash to promote an area from a URL, consumer phrase,
   // or unknown prose. The caller validates this whole prefix for its company.
@@ -594,7 +596,7 @@ function followingClaimBoundary(suffix: string): { suffix: string; prefix: strin
     if (/[([{]/.test(safeSuffix[index])) depth++;
     if (/[)\]}]/.test(safeSuffix[index])) depth = Math.max(0, depth - 1);
   }
-  const boundaries: { start: number; end: number }[] = [];
+  const boundaries: TextRange[] = [];
   for (const separator of suffix.matchAll(separators)) {
     if (urls.some(url => separator.index! < url.end && separator.index! + separator[0].length > url.start)) continue;
     if (depths[separator.index!] !== 0) continue;
@@ -603,7 +605,7 @@ function followingClaimBoundary(suffix: string): { suffix: string; prefix: strin
   if (!boundaries.length) return undefined;
   let ownEnd = boundaries[0].start;
   let nextStart = boundaries[0].end;
-  const backward: { start: number; end: number }[] = [];
+  const backward: TextRange[] = [];
   // Qualifiers already attached before the first separator belong backwards.
   const ownBody = suffix.slice(0, ownEnd);
   const ownWrapper = /[([{][\s\S]*[)\]}]\s*$/.exec(ownBody);
@@ -788,7 +790,7 @@ export function parseBio(bio: string): Affiliation[] {
     const clauseCompanyOnly = new Set<number>();
     const companyFirstEnds = new Map<number, number>();
     const followingPrefixes = new Map<number, string>();
-    const backwardQualifications: { start: number; end: number }[] = [];
+    const backwardQualifications: TextRange[] = [];
     const clauseClaimCompanies = new Set<string>();
     for (let index = 0; index < mentions.length; index++) {
       const mention = mentions[index];
