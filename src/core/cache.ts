@@ -83,7 +83,7 @@ export class BioCache {
   restore(input: unknown, now = Date.now()): void {
     this.entries.clear();
     if (!Array.isArray(input) || !Number.isFinite(now) || now < 0) return;
-    const records: { handle: string; bio: string; observedAt: number; verification?: BioObservation['verification'] }[] = [];
+    const records: Pick<BioObservation, 'handle' | 'bio' | 'observedAt' | 'verification'>[] = [];
     for (const value of input) {
       if (!value || typeof value !== 'object') continue;
       const { handle, bio, observedAt } = value;

@@ -1,7 +1,9 @@
+type ObservationOrderKey = { observedAt: number; handle: string };
+
 /** Stable storage order independent of the tab, timestamp ties, and locale. */
 export function compareObservationOrder(
-    a: { observedAt: number; handle: string },
-    b: { observedAt: number; handle: string },
+    a: ObservationOrderKey,
+    b: ObservationOrderKey,
 ): number {
     return a.observedAt - b.observedAt || compareCodeUnits(a.handle, b.handle);
 }
